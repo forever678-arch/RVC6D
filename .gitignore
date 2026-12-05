@@ -12,3 +12,6 @@ logs/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Native preprocessing build outputs
+*.so

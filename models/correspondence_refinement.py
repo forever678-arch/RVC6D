@@ -52,11 +52,18 @@ class ShapeAnchorSelector(nn.Module):
 
 
 class CADCorrespondenceFusion(nn.Module):
-    """Fuse dense image evidence with a tiny object-specific CAD token set."""
+    """Fuse dense image evidence with a tiny object-specific CAD token set.
 
-    def __init__(self, channels, rank=64):
+    ``use_writeback=False`` (2x2 matrix F=0) bypasses only the final
+    confidence-weighted feature update: logits, inlier confidence and the
+    CAD info dictionary are still computed and supervised, while the update
+    branch keeps its parameters but is not executed.
+    """
+
+    def __init__(self, channels, rank=64, use_writeback=True):
         super().__init__()
         self.rank = int(rank)
+        self.use_writeback = bool(use_writeback)
         self.selector = ShapeAnchorSelector()
         self.query = nn.Conv2d(channels, self.rank, 1, bias=False)
         self.anchor_encoder = nn.Sequential(
@@ -76,9 +83,9 @@ class CADCorrespondenceFusion(nn.Module):
         self.mix_scale = nn.Parameter(torch.tensor(-1.2))
 
     def forward(self, features, object_token, model_xyz, observed_xyz,
-                valid, reliability):
+                valid, reliability, preselected=False):
         height, width = features.shape[-2:]
-        anchors = self.selector(model_xyz)
+        anchors = model_xyz if preselected else self.selector(model_xyz)
         encoded = self.anchor_encoder(anchors)
         keys, values = encoded.chunk(2, dim=2)
         keys = keys + self.object_key(object_token)[:, None]
@@ -98,14 +105,15 @@ class CADCorrespondenceFusion(nn.Module):
             align_corners=False).clamp(0.0, 1.0)
         inlier_logits = self.inlier(torch.cat((
             features, valid_small, reliability_small), dim=1))
-        update = self.update(torch.cat((
-            features, context, expected_xyz,
-            valid_small, reliability_small), dim=1))
         confidence = (
             torch.sigmoid(inlier_logits)
             * valid_small * (0.25 + 0.75 * reliability_small))
-        mix = 0.30 * torch.sigmoid(self.mix_scale)
-        features = features + mix * confidence * update
+        if self.use_writeback:
+            mix = 0.30 * torch.sigmoid(self.mix_scale)
+            update = self.update(torch.cat((
+                features, context, expected_xyz,
+                valid_small, reliability_small), dim=1))
+            features = features + mix * confidence * update
         observed_small = F.interpolate(
             observed_xyz, size=(height, width), mode='nearest')
         return features, {
@@ -121,11 +129,21 @@ class CADCorrespondenceFusion(nn.Module):
 
 
 class KeypointResidualRefiner(nn.Module):
-    """Two shared, bounded pose updates conditioned on CAD correspondences."""
+    """Two shared, bounded pose updates conditioned on CAD correspondences.
 
-    def __init__(self, channels, iterations=2):
+    ``use_cad_residual=False`` (2x2 matrix G=0) zeroes only the 11-dim CAD
+    residual statistics fed to the trunk; the pooled features, object token,
+    state inputs, both updates, the stage supervision outputs and the
+    no-valid-depth protection (``has_support`` gate) are all retained.
+    """
+
+    # mean(3) + rms(3) + per-axis max(3) + support stats(2)
+    CAD_RESIDUAL_STATS_DIM = 11
+
+    def __init__(self, channels, iterations=2, use_cad_residual=True):
         super().__init__()
         self.iterations = int(iterations)
+        self.use_cad_residual = bool(use_cad_residual)
         self.pool = ReliabilityPool()
         input_dim = channels * 3 + 20
         hidden = channels
@@ -182,15 +200,19 @@ class KeypointResidualRefiner(nn.Module):
         stage_sarr = []
         stage_center = []
         gates = []
-        for _ in range(self.iterations):
+        for index in range(self.iterations):
             # SARR-to-matrix is used only to construct a geometric observation
             # for the next update.  Its inverse-trigonometric Jacobian is
             # singular at several exact symmetry representatives, so do not
             # backpropagate through this side path.  The state and every
             # predicted update remain directly supervised below.
             rotation = sarr_to_matrix(state_sarr.detach(), cls_ids)
-            residual_stats = self._residual_statistics(
-                rotation, state_center, anchors, observed, support)
+            if self.use_cad_residual:
+                residual_stats = self._residual_statistics(
+                    rotation, state_center, anchors, observed, support)
+            else:
+                residual_stats = rotation.new_zeros(
+                    rotation.size(0), self.CAD_RESIDUAL_STATS_DIM)
             descriptor = self.trunk(torch.cat((
                 pooled, object_token, residual_stats,
                 state_sarr, state_center), dim=1))
@@ -209,8 +231,8 @@ class KeypointResidualRefiner(nn.Module):
                 state_sarr + projected_update - projected_state,
                 dim=1, eps=1e-6)
             xy = state_center[:, :2] + 0.06 * gate * delta[:, 6:8]
-            z = state_center[:, 2:3] * torch.exp(
-                0.08 * gate * delta[:, 8:9])
+            depth_step = 0.08 * gate * delta[:, 8:9]
+            z = state_center[:, 2:3] + depth_step
             state_center = torch.cat((xy, z), dim=1)
             stage_sarr.append(state_sarr)
             stage_center.append(state_center)

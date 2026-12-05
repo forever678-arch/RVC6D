@@ -174,11 +174,15 @@ class SARRPoseLoss(nn.Module):
         self.train = train
 
     @staticmethod
-    def _masked_mean(values, mask):
+    def _masked_mean(values, mask, indices=None):
         mask = mask.to(dtype=values.dtype)
         counts = mask.flatten(1).sum(dim=1)
         totals = (values * mask).flatten(1).sum(dim=1)
         per_sample = totals / counts.clamp_min(1.0)
+        if indices is not None:
+            if indices.numel():
+                return per_sample.index_select(0,indices).mean()
+            return values.sum() * 0.0
         valid = counts > 0
         if torch.any(valid):
             return per_sample[valid].mean()
@@ -406,6 +410,19 @@ class SARRPoseLoss(nn.Module):
             bbox_valid_mask.float(), size=(h, w), mode='nearest')
         dense_mask = bbox_valid_mask.squeeze(1) > 0.5
         valid_samples = dense_mask.flatten(1).any(dim=1)
+        reuse_indices = getattr(self, 'reuse_loss_indices', False)
+        if reuse_indices:
+            valid_indices = valid_samples.nonzero(as_tuple=True)[0]
+            has_valid_samples = valid_indices.numel() != 0
+
+            def select_valid(values):
+                return values.index_select(0, valid_indices)
+        else:
+            valid_indices = None
+            has_valid_samples = bool(torch.any(valid_samples))
+
+            def select_valid(values):
+                return values[valid_samples]
 
         cls_ids = cls_ids.view(bs).long()
         target_sarr = matrix_to_sarr(gt_r.view(bs, 3, 3), cls_ids)
@@ -419,8 +436,8 @@ class SARRPoseLoss(nn.Module):
             global_error = 1.0 - F.cosine_similarity(
                 global_sarr, target_sarr, dim=-1,
                 eps=self.sarr_criterion.eps)
-            if torch.any(valid_samples):
-                sarr_loss = global_error[valid_samples].mean()
+            if has_valid_samples:
+                sarr_loss = select_valid(global_error).mean()
             else:
                 sarr_loss = global_sarr.sum() * 0.0
             sarr_error = global_error[:, None, None].expand(bs, h, w)
@@ -430,7 +447,7 @@ class SARRPoseLoss(nn.Module):
             sarr_error = 1.0 - F.cosine_similarity(
                 pred_sarr, target_dense, dim=-1,
                 eps=self.sarr_criterion.eps)
-            sarr_loss = self._masked_mean(sarr_error, dense_mask)
+            sarr_loss = self._masked_mean(sarr_error, dense_mask, valid_indices)
 
         if 'global_sarr' in preds:
             sample_rotation_error = global_error
@@ -447,8 +464,8 @@ class SARRPoseLoss(nn.Module):
                 raise ValueError('aux_sarr must have shape (batch, 6)')
             aux_error = 1.0 - F.cosine_similarity(
                 aux_sarr, target_sarr, dim=-1, eps=self.sarr_criterion.eps)
-            if torch.any(valid_samples):
-                aux_sarr_loss = aux_error[valid_samples].mean()
+            if has_valid_samples:
+                aux_sarr_loss = select_valid(aux_error).mean()
             else:
                 aux_sarr_loss = aux_sarr.sum() * 0.0
 
@@ -464,8 +481,8 @@ class SARRPoseLoss(nn.Module):
             stage1_error = 1.0 - F.cosine_similarity(
                 stage1, target_sarr, dim=-1, eps=self.sarr_criterion.eps)
             stage_error = (stage0_error + 2.0 * stage1_error) / 3.0
-            if torch.any(valid_samples):
-                stage_sarr_loss = stage_error[valid_samples].mean()
+            if has_valid_samples:
+                stage_sarr_loss = select_valid(stage_error).mean()
             else:
                 stage_sarr_loss = (stage0.sum() + stage1.sum()) * 0.0
 
@@ -497,9 +514,8 @@ class SARRPoseLoss(nn.Module):
             best_indices = hypothesis_error.detach().argmin(dim=1)
             best_error = hypothesis_error.gather(
                 1, best_indices[:, None]).squeeze(1)
-            if torch.any(valid_samples):
-                hypothesis_rotation_loss = best_error[
-                    valid_samples].mean()
+            if has_valid_samples:
+                hypothesis_rotation_loss = select_valid(best_error).mean()
             else:
                 hypothesis_rotation_loss = hypotheses.sum() * 0.0
 
@@ -508,9 +524,16 @@ class SARRPoseLoss(nn.Module):
             pairwise = torch.linalg.vector_norm(
                 normalized_hypotheses[:, :, None, :]
                 - normalized_hypotheses[:, None, :, :], dim=-1)
-            pair_mask = torch.triu(
-                torch.ones_like(pairwise, dtype=torch.bool), diagonal=1)
-            pairwise_values = pairwise[pair_mask]
+            if reuse_indices:
+                count = hypotheses.size(1)
+                upper_rows, upper_cols = torch.triu_indices(
+                    count, count, offset=1, device=pairwise.device)
+                upper = upper_rows * count + upper_cols
+                pairwise_values = pairwise.flatten(1).index_select(1, upper).reshape(-1)
+            else:
+                pair_mask = torch.triu(
+                    torch.ones_like(pairwise, dtype=torch.bool), diagonal=1)
+                pairwise_values = pairwise[pair_mask]
             if pairwise_values.numel() > 0:
                 hypothesis_pairwise_distance = pairwise_values.mean()
                 hypothesis_diversity_loss = F.relu(
@@ -544,15 +567,15 @@ class SARRPoseLoss(nn.Module):
                 best_indices, num_classes=hypotheses.size(1)
             ).float().mean(dim=0)
             hypothesis_winner_fraction_max = winner_counts.max()
-            if torch.any(valid_samples):
+            if has_valid_samples:
                 hypothesis_score_top1_accuracy = (
-                    logits.argmax(dim=1)[valid_samples]
-                    == best_indices[valid_samples]).float().mean()
+                    select_valid(logits.argmax(dim=1))
+                    == select_valid(best_indices)).float().mean()
 
             if self.hypothesis_score_weight != 0.0:
-                if torch.any(valid_samples):
+                if has_valid_samples:
                     hypothesis_score_loss = F.cross_entropy(
-                        logits[valid_samples], best_indices[valid_samples],
+                        select_valid(logits), select_valid(best_indices),
                         label_smoothing=0.02)
                 else:
                     hypothesis_score_loss = logits.sum() * 0.0
@@ -571,7 +594,7 @@ class SARRPoseLoss(nn.Module):
                 beta=self.translation_beta).mean(dim=-1)
             translation_distance = torch.linalg.vector_norm(
                 pred_t - target_t, dim=-1)
-            translation_loss = self._masked_mean(translation_error, dense_mask)
+            translation_loss = self._masked_mean(translation_error, dense_mask, valid_indices)
 
         center_loss = zero
         if self.center_weight != 0.0 and 'coarse_center' in preds:
@@ -581,8 +604,8 @@ class SARRPoseLoss(nn.Module):
             center_error = F.smooth_l1_loss(
                 coarse_center, gt_t.view(bs, 3), reduction='none',
                 beta=self.translation_beta).mean(dim=1)
-            if torch.any(valid_samples):
-                center_loss = center_error[valid_samples].mean()
+            if has_valid_samples:
+                center_loss = select_valid(center_error).mean()
             else:
                 center_loss = coarse_center.sum() * 0.0
 
@@ -597,7 +620,7 @@ class SARRPoseLoss(nn.Module):
                 quality,
                 reduction='none',
             )
-            score_loss = self._masked_mean(score_error, dense_mask)
+            score_loss = self._masked_mean(score_error, dense_mask, valid_indices)
 
         pose_score_loss = zero
         if self.pose_score_weight != 0.0 and 'pose_score' in preds:
@@ -618,8 +641,8 @@ class SARRPoseLoss(nn.Module):
             ).clamp(1e-6, 1.0 - 1e-6)
             pose_score_error = F.binary_cross_entropy(
                 safe_pose_score, pose_quality, reduction='none')
-            if torch.any(valid_samples):
-                pose_score_loss = pose_score_error[valid_samples].mean()
+            if has_valid_samples:
+                pose_score_loss = select_valid(pose_score_error).mean()
             else:
                 pose_score_loss = preds['pose_score'].sum() * 0.0
 
@@ -659,18 +682,20 @@ class SARRPoseLoss(nn.Module):
         )
         if not torch.isfinite(total_loss):
             raise FloatingPointError('Non-finite RVC6D pose loss')
+        metric = (torch.Tensor.detach if getattr(self, 'defer_training_metrics', False)
+                  else torch.Tensor.item)
         loss_dict = {
-            'SARR_loss': total_loss.item(),
-            'primary_pose_loss': primary_pose_loss.item(),
-            'pose_distance_loss': pose_distance_loss.item(),
+            'SARR_loss': metric(total_loss),
+            'primary_pose_loss': metric(primary_pose_loss),
+            'pose_distance_loss': metric(pose_distance_loss),
             'adds_loss': (
-                pose_distance_loss.item()
+                metric(pose_distance_loss)
                 if self.primary_pose_loss == 'adds' else 0.0),
             'gadd_loss': (
-                pose_distance_loss.item()
+                metric(pose_distance_loss)
                 if self.primary_pose_loss == 'gadd' else 0.0),
             'sym_pm_rotation_loss': (
-                pose_distance_loss.item()
+                metric(pose_distance_loss)
                 if self.primary_pose_loss == 'sym_pm_translation' else 0.0),
             'primary_sarr_translation': float(
                 self.primary_pose_loss == 'sarr_translation'),
@@ -678,24 +703,24 @@ class SARRPoseLoss(nn.Module):
             'primary_gadd': float(self.primary_pose_loss == 'gadd'),
             'primary_sym_pm_translation': float(
                 self.primary_pose_loss == 'sym_pm_translation'),
-            'sarr_cosine_loss': sarr_loss.item(),
-            'rot_loss': sarr_loss.item(),
-            'translation_loss': translation_loss.item(),
-            'score_loss': score_loss.item(),
-            'aux_sarr_loss': aux_sarr_loss.item(),
-            'stage_sarr_loss': stage_sarr_loss.item(),
-            'hypothesis_rotation_loss': hypothesis_rotation_loss.item(),
-            'hypothesis_score_loss': hypothesis_score_loss.item(),
-            'hypothesis_diversity_loss': hypothesis_diversity_loss.item(),
-            'hypothesis_balance_loss': hypothesis_balance_loss.item(),
-            'hypothesis_pairwise_distance': hypothesis_pairwise_distance.item(),
-            'hypothesis_assignment_entropy': hypothesis_assignment_entropy.item(),
-            'hypothesis_usage_entropy': hypothesis_usage_entropy.item(),
-            'hypothesis_winner_fraction_max': hypothesis_winner_fraction_max.item(),
+            'sarr_cosine_loss': metric(sarr_loss),
+            'rot_loss': metric(sarr_loss),
+            'translation_loss': metric(translation_loss),
+            'score_loss': metric(score_loss),
+            'aux_sarr_loss': metric(aux_sarr_loss),
+            'stage_sarr_loss': metric(stage_sarr_loss),
+            'hypothesis_rotation_loss': metric(hypothesis_rotation_loss),
+            'hypothesis_score_loss': metric(hypothesis_score_loss),
+            'hypothesis_diversity_loss': metric(hypothesis_diversity_loss),
+            'hypothesis_balance_loss': metric(hypothesis_balance_loss),
+            'hypothesis_pairwise_distance': metric(hypothesis_pairwise_distance),
+            'hypothesis_assignment_entropy': metric(hypothesis_assignment_entropy),
+            'hypothesis_usage_entropy': metric(hypothesis_usage_entropy),
+            'hypothesis_winner_fraction_max': metric(hypothesis_winner_fraction_max),
             'hypothesis_score_top1_accuracy':
-                hypothesis_score_top1_accuracy.item(),
-            'center_loss': center_loss.item(),
-            'pose_score_loss': pose_score_loss.item(),
+                metric(hypothesis_score_top1_accuracy),
+            'center_loss': metric(center_loss),
+            'pose_score_loss': metric(pose_score_loss),
         }
         return total_loss, loss_dict
 
@@ -704,7 +729,8 @@ def tless_sarr_kappa(cls_ids, dtype=None, device=None):
     """Return the active SARR symmetry vector for zero-based class ids."""
     ids = torch.as_tensor(cls_ids, dtype=torch.long, device=device)
     table = SARR_KAPPA_TABLE
-    if torch.any(ids < 0) or torch.any(ids >= table.size(0)):
+    if not (ids.is_cuda and ids.device == table.device) and (
+            torch.any(ids < 0) or torch.any(ids >= table.size(0))):
         raise ValueError(
             'class ids must be in [0, {}] for the active SARR kappa table '
             '({} rows)'.format(table.size(0) - 1, table.size(0)))

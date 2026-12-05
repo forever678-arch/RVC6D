@@ -1,45 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""End-to-end detection-track evaluation for RVC6D on BOP19 benchmarks.
-
-Consumes a BOP-format detection file (flat list with
-``scene_id / image_id / category_id / bbox / score / time``, e.g. the
-DefaultDetections released by BOP, or an image-keyed detector JSON), keeps the
-top ``inst_count`` proposals per localization target, and runs the RVC6D pose
-network with the release inference pipeline:
-
-  * inference-only per-image CPU preprocessing (one depth meter conversion
-    per image, class-cached normalized CAD points), bitwise-identical to the
-    training dataset path (check with ``--verify N``);
-  * one batch per image (instances of an image are never merged with other
-    images, never padded), each observed batch size captured as a CUDA Graph;
-  * fused batched decode (vote top-k, translation aggregation, SARR to
-    matrix, quality) with a device-side SARR symmetry table;
-  * batch-size graphs fall back to eager execution automatically if capture
-    fails on the local GPU.
-
-Protocol
---------
-score = detector confidence x pose quality (network score head)
-time  = one shared time per image: detector time (from the JSON 'time' field)
-        plus the measured pose-pipeline time of the image (H2D + forward +
-        decode + D2H + metric translation restore, CUDA synchronized; dataset
-        reading and CPU preprocessing excluded) -- the BOP detector+pose
-        timing convention.  ``--csv-time-mode pose_only`` reports the bare
-        pose-pipeline time instead.
-Detector misses stay missing: no ground-truth boxes are inserted.
-
-Supported datasets: tless, lmo.
-"""
+"""Benchmark and export RVC6D on the LM-O and T-LESS BOP19 targets."""
 
 import argparse
-import inspect
+import hashlib
 import json
 import os
 import sys
-import textwrap
 import time
-import types
 from collections import defaultdict
 from pathlib import Path
 
@@ -82,12 +50,17 @@ def split_argv():
                              '<dataset_root>/test_targets_bop19.json')
     parser.add_argument('--method', default='rvc6d',
                         help='submission method id (no underscores)')
+    parser.add_argument('--object-cache', type=Path,
+                        help='checkpoint-specific token/anchor table; defaults to the bundled cache')
+    parser.add_argument('--preprocess', choices=('cuda-u16', 'reference'), default='cuda-u16')
+    parser.add_argument('--no-object-cache', action='store_true',
+                        help='load CAD meshes and sample templates using the reference pipeline')
     parser.add_argument('--output_csv', default='')
     parser.add_argument('--report_json', default='')
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--max_images', type=int, default=0)
     parser.add_argument('--proposal_factor', type=int, default=1)
-    parser.add_argument('--warmup_images', type=int, default=1)
+    parser.add_argument('--warmup_images', type=int, default=10)
     parser.add_argument('--score_mode', default='det_x_pose',
                         choices=('det_x_pose', 'pose', 'det'))
     parser.add_argument('--csv-time-mode', default='det_plus_pose',
@@ -95,26 +68,19 @@ def split_argv():
     parser.add_argument('--verify', type=int, default=0,
                         help='bitwise-compare fast preprocessing against the '
                              'dataset reference on the first N images')
-    mine, remaining = parser.parse_known_args()
+    mine = parser.parse_args()
     if not mine.dataset_root:
         mine.dataset_root = DATASET_DEFAULT_ROOT[mine.dataset]
-    return mine, remaining
+    return mine
 
 
-MY_ARGS, TRAIN_ARGV = split_argv()
-# train.py parses its own flags at import: forward the dataset selection and
-# root so its dataset branch (class count, SARR kappa table, paths) matches.
-os.environ['TLESS_ROOT'] = (
-    MY_ARGS.dataset_root if MY_ARGS.dataset == 'tless'
-    else os.environ.get('TLESS_ROOT', MY_ARGS.dataset_root))
-os.environ['LMO_ROOT'] = (
-    MY_ARGS.dataset_root if MY_ARGS.dataset == 'lmo'
-    else os.environ.get('LMO_ROOT', MY_ARGS.dataset_root))
-sys.argv = [sys.argv[0]] + TRAIN_ARGV + ['--dataset', MY_ARGS.dataset]
+if __name__ == '__main__' and any(arg in ('-h', '--help') for arg in sys.argv[1:]):
+    split_argv()
 
-import train as train_module  # noqa: E402
 from datasets.tless.dataset_all import PoseDataset  # noqa: E402
 from lib import sarr  # noqa: E402
+from models import RVC6D  # noqa: E402
+from optimized_preprocess import make_integer_preprocessor  # noqa: E402
 from lib.tless_pose_evaluator import TLessPoseEvaluator  # noqa: E402
 from lib.utils import _get_bbox_vote_mask  # noqa: E402
 
@@ -218,11 +184,13 @@ class DetectionBopDataset(PoseDataset):
     """PoseDataset samples built from external detector boxes."""
 
     def __init__(self, num_pt, root, proposals, dataset='tless',
-                 point_filter='mad_soft'):
+                 point_filter='mad_soft', load_cad_templates=True):
         self.proposals = proposals
+        self.load_cad_templates = load_cad_templates
         super().__init__(
             'test', num_pt, root, add_noise=False, noise_trans=0.0,
-            augmentation=False, point_filter=point_filter, dataset=dataset)
+            augmentation=False, point_filter=point_filter, dataset=dataset,
+            load_cad_templates=load_cad_templates)
 
     def _build_data_list(self):
         scene_folder = DATASET_TEST_FOLDER[self.dataset]
@@ -462,17 +430,17 @@ def build_fast_batch(dataset, indices, raw_rgb, raw_depth, depth_scale,
         samples['depth_valid_mask'].append(
             torch.from_numpy(depth_valid_mask).unsqueeze(0))
         samples['class_id'].append(torch.LongTensor([class_id - 1]))
-        samples['model_xyz'].append(torch.from_numpy(
-            model_xyz_for_class(dataset, class_id, model_cache)))
+        if dataset.load_cad_templates:
+            samples['model_xyz'].append(torch.from_numpy(
+                model_xyz_for_class(dataset, class_id, model_cache)))
         samples['point_weight'].append(torch.from_numpy(
             point_weight.astype(np.float32)).unsqueeze(0))
         samples['mean_xyz'].append(torch.from_numpy(
             mean_xyz.astype(np.float32).flatten()))
-    return {key: torch.stack(samples[key], dim=0)
-            for key in FAST_OUTPUT_KEYS}
+    return {key: torch.stack(values, dim=0) for key, values in samples.items()}
 
 
-def verify_against_reference(dataset, indices, fast):
+def verify_against_reference(dataset, indices, fast, output_keys):
     """Bitwise-compare the fast batch against the dataset reference path."""
     opened = {}
     paths = sorted({dataset.data_list[i][k] for i in indices
@@ -499,9 +467,9 @@ def verify_against_reference(dataset, indices, fast):
         Image.open = original_open
 
     mismatches = []
-    for name in FAST_OUTPUT_KEYS:
+    for name in output_keys:
         old_value = reference[name]
-        new_value = fast[name]
+        new_value = fast[name].cpu()
         if (old_value.dtype != new_value.dtype
                 or old_value.shape != new_value.shape
                 or not torch.equal(old_value, new_value)):
@@ -524,49 +492,59 @@ def _unwrap_state(checkpoint):
     return state
 
 
-def make_graph_safe_forward(model):
-    """Rewrite the three write-only diagnostic scalars in RVC6D's forward.
-
-    ``pred_s.new_tensor(1.0)`` issues a host sync that breaks CUDA Graph
-    capture; the flags are write-only diagnostics, so they become graph-safe
-    constants.  The original module file is not modified.
-    """
-    original_forward = model.forward
-    source = textwrap.dedent(inspect.getsource(original_forward))
-    if source.count('pred_s.new_tensor(1.0)') != 3:
-        raise RuntimeError(
-            'unexpected RVC6D forward: review the graph-safe rewrite')
-    source = source.replace('pred_s.new_tensor(1.0)', 'pred_s.new_ones(())')
-    namespace = dict(original_forward.__func__.__globals__)
-    exec(compile(source, '<graph_safe_rvc6d_forward>', 'exec'), namespace)
-    model.forward = types.MethodType(namespace['forward'], model)
-    return original_forward
+def load_object_cache(model, path, checkpoint_path, dataset_name, object_ids, device):
+    payload = torch.load(path, map_location='cpu', weights_only=True)
+    with Path(checkpoint_path).open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    expected = {'dataset': dataset_name, 'bop_object_ids': list(object_ids),
+                'anchor_count': 14, 'checkpoint_sha256': digest}
+    if payload['metadata'] != expected:
+        raise ValueError(f'Object cache does not match checkpoint or dataset: {path}')
+    for name, shape in (
+        ('object_token', (len(object_ids), model.channels)),
+        ('anchor_xyz', (len(object_ids), 14, 3)),
+    ):
+        tensor = payload[name]
+        if tensor.shape != shape or tensor.dtype != torch.float32 or not tensor.isfinite().all():
+            raise ValueError(f'Invalid cached tensor: {name}')
+        model.register_buffer(f'cached_{name}', tensor.to(device), persistent=False)
 
 
 def main():
+    args = split_argv()
+    if args.verify and not args.no_object_cache:
+        raise ValueError('--verify requires --no-object-cache to compare CAD-sampled batches')
     torch.set_num_threads(1)
     import cv2
     cv2.setNumThreads(1)
     torch.manual_seed(2026)
     np.random.seed(2026)
 
-    args = MY_ARGS
-    opt = train_module.opt
 
     if args.dataset == 'lmo':
         sarr.set_sarr_kappa_table(sarr.LMO_SARR_KAPPA)
         print('SARR kappa table: LMO_SARR_KAPPA')
 
     device = torch.device(args.device)
-    gpu = device.index if device.type == 'cuda' and device.index is not None else 0
-    opt.gpu = gpu
-    torch.cuda.set_device(gpu)
-    torch.backends.cudnn.enabled = True
-    torch.backends.cudnn.benchmark = True
-    torch.backends.cudnn.allow_tf32 = False
-    torch.backends.cuda.matmul.allow_tf32 = False
-    opt.num_objects = 30 if args.dataset == 'tless' else 8
-    opt.num_points = 1024
+    cuda = device.type == 'cuda'
+    if cuda:
+        if not torch.cuda.is_available():
+            raise RuntimeError('CUDA is unavailable. For a CPU dry run use --device cpu --preprocess reference.')
+        torch.cuda.set_device(device)
+        torch.backends.cudnn.enabled = True
+        torch.backends.cudnn.benchmark = True
+        torch.backends.cudnn.benchmark_limit = 10
+        torch.backends.cudnn.allow_tf32 = False
+        torch.backends.cuda.matmul.allow_tf32 = False
+    elif device.type != 'cpu' or args.preprocess != 'reference':
+        raise ValueError('The cuda-u16 path requires CUDA. For CPU use --preprocess reference.')
+
+    def sync():
+        if cuda:
+            torch.cuda.synchronize(device)
+
+    num_objects = 30 if args.dataset == 'tless' else 8
+    num_points = 1024
 
     targets_path = args.targets or os.path.join(
         args.dataset_root, 'test_targets_bop19.json')
@@ -584,51 +562,37 @@ def main():
     if not proposals:
         raise RuntimeError('no detector proposals overlap BOP targets')
 
+    cached = not args.no_object_cache
     dataset = DetectionBopDataset(
-        opt.num_points, args.dataset_root, proposals, dataset=args.dataset,
-        point_filter=getattr(opt, 'point_filter', 'mad_soft'))
+        num_points, args.dataset_root, proposals, dataset=args.dataset,
+        load_cad_templates=not cached)
+    if not (Path(dataset.root) / dataset.model_dir / 'models_info.json').is_file():
+        raise FileNotFoundError('BOP models_info.json is required for metric translation restoration')
+    if not cached and len(dataset.cld) != num_objects:
+        raise ValueError('CAD templates are missing. Set classes.txt to the BOP object order and add the matching meshes.')
+    estimator = RVC6D(num_class=num_objects).to(device).eval()
+    checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
+    estimator.load_state_dict(_unwrap_state(checkpoint), strict=True)
 
-    _, estimator_cls = train_module.load_pose_module(opt.model)
-    estimator = estimator_cls(
-        num_class=opt.num_objects,
-        **train_module.bmc_model_kwargs(opt)).to(device)
-    param_count = sum(p.numel() for p in estimator.parameters())
-    print('model={} | params={:.3f}M'.format(opt.model, param_count / 1e6))
-
-    checkpoint = torch.load(
-        args.checkpoint, map_location='cuda:{}'.format(gpu), weights_only=False)
-    state = _unwrap_state(checkpoint)
-    model_state = estimator.state_dict()
-    compatible = {
-        key: value for key, value in state.items()
-        if key in model_state and model_state[key].shape == value.shape}
-    skipped = len(state) - len(compatible)
-    model_state.update(compatible)
-    estimator.load_state_dict(model_state)
-    print('checkpoint loaded: {} tensors ({} skipped) from {}'.format(
-        len(compatible), skipped, args.checkpoint))
-    estimator.eval()
-
-    try:
-        from lib.complexity import measure_model_complexity
-        complexity = measure_model_complexity(
-            estimator, num_points=opt.num_points, input_size=128,
-            device=device)
-        print(
-            'model complexity: params={:.3f}M GFLOPS={:.3f} '
-            '(torch profiler, {}x{} crop, {} CAD points)'.format(
-                complexity['parameters_M'], complexity['gflops'],
-                complexity['input_size'], complexity['input_size'],
-                complexity['num_points']))
-    except Exception as error:  # noqa: BLE001 - profiling must not block eval
-        complexity = None
-        print('model complexity unavailable: {}'.format(error))
-
-    make_graph_safe_forward(estimator)
-
-    opt.sym_list = dataset.get_sym_list()
-    opt.num_points_mesh = dataset.get_num_points_mesh()
-    opt.obj_radius = dataset.obj_radius
+    from lib.complexity import measure_model_complexity
+    complexity = measure_model_complexity(
+        estimator, num_points=num_points, input_size=128, device=device)
+    object_cache = None
+    if cached:
+        object_cache = args.object_cache or (
+            PROJECT_ROOT / 'checkpoints' / f'rvc6d_{args.dataset}_object_cache.pt')
+        load_object_cache(estimator, object_cache, args.checkpoint, args.dataset,
+                          dataset.cls_to_bop[1:], device)
+    input_keys = tuple(key for key in MODEL_INPUT_KEYS if not cached or key != 'model_xyz')
+    output_keys = input_keys + ('mean_xyz',)
+    preprocess_target = args.preprocess
+    preprocess = build_fast_batch
+    if preprocess_target != 'reference':
+        native = Path(__file__).with_name('crop_center_u16.so')
+        if not native.is_file():
+            raise FileNotFoundError(f'{native} is missing. Run bash tools/build_preprocess.sh')
+        preprocess = make_integer_preprocessor(
+            build_fast_batch, model_xyz_for_class, output_keys, preprocess_target)
     cls_to_bop = dataset.cls_to_bop
 
     groups = defaultdict(list)
@@ -641,7 +605,7 @@ def main():
 
     model_cache = {}
     shapes = {}
-    for _, indices in image_groups:
+    for _, indices in image_groups if cuda else ():
         shapes.setdefault(len(indices), indices)
 
     verify_count = max(0, int(args.verify))
@@ -650,9 +614,9 @@ def main():
               'on {} image(s)'.format(verify_count))
         for key, indices in image_groups[:verify_count]:
             raw_rgb, raw_depth, depth_scale = load_raw_image(dataset, indices)
-            fast = build_fast_batch(
+            fast = preprocess(
                 dataset, indices, raw_rgb, raw_depth, depth_scale, model_cache)
-            mismatches = verify_against_reference(dataset, indices, fast)
+            mismatches = verify_against_reference(dataset, indices, fast, output_keys)
             if mismatches:
                 raise RuntimeError(
                     'fast preprocessing mismatch on {}/{}: {}'.format(
@@ -671,7 +635,7 @@ def main():
     def forward(data):
         return estimator(
             data['rgb'], data['xyz_all'], data['depth_valid_mask'],
-            data['class_id'], model_xyz=data['model_xyz'],
+            data['class_id'], model_xyz=data.get('model_xyz'),
             point_weight=data['point_weight'])
 
     graphs = {}
@@ -680,12 +644,12 @@ def main():
     with torch.inference_mode():
         for count, indices in sorted(shapes.items()):
             raw_rgb, raw_depth, depth_scale = load_raw_image(dataset, indices)
-            data = build_fast_batch(
+            data = preprocess(
                 dataset, indices, raw_rgb, raw_depth, depth_scale, model_cache)
-            static = {key: data[key].to(device) for key in MODEL_INPUT_KEYS}
+            static = {key: data[key].to(device) for key in input_keys}
             for _ in range(10):
                 decode_batch(forward(static))
-            torch.cuda.synchronize()
+            sync()
             try:
                 graph = torch.cuda.CUDAGraph()
                 stream = torch.cuda.Stream()
@@ -697,7 +661,7 @@ def main():
                 with torch.cuda.graph(graph):
                     output = decode_batch(forward(static))
                 graph.replay()
-                torch.cuda.synchronize()
+                sync()
                 graphs[count] = (static, graph, output)
                 print('graph ready: batch size {}'.format(count))
             except Exception as error:  # noqa: BLE001 - fall back to eager
@@ -711,22 +675,26 @@ def main():
             for (scene_id, im_id), indices in image_groups[:args.warmup_images]:
                 raw_rgb, raw_depth, depth_scale = load_raw_image(
                     dataset, indices)
-                data = build_fast_batch(
+                data = preprocess(
                     dataset, indices, raw_rgb, raw_depth, depth_scale,
                     model_cache)
                 count = len(indices)
                 if count in graphs:
                     static, graph, _ = graphs[count]
-                    for name in MODEL_INPUT_KEYS:
+                    for name in input_keys:
                         static[name].copy_(data[name])
                     graph.replay()
-                torch.cuda.synchronize()
+                else:
+                    eager_inputs = {name: data[name].to(device) for name in input_keys}
+                    decode_batch(forward(eager_inputs))
+                sync()
         print('completed {} unmeasured warm-up image(s)'.format(
             args.warmup_images))
 
     default_csv = os.path.join(
         str(PROJECT_ROOT), 'evaluation',
         '{}_{}-test.csv'.format(args.method, args.dataset))
+    Path(args.output_csv or default_csv).parent.mkdir(parents=True, exist_ok=True)
     evaluator = TLessPoseEvaluator(
         csv_output_path=args.output_csv or default_csv,
         diameters=dataset.diameters)
@@ -735,6 +703,8 @@ def main():
     if args.max_images > 0:
         timed_keys = timed_keys[:args.max_images]
 
+    per_image = []
+    network_seconds = []
     pose_seconds = []
     total_seconds = []
     done_images = 0
@@ -743,34 +713,36 @@ def main():
         for key in timed_keys:
             indices = groups[key]
             raw_rgb, raw_depth, depth_scale = load_raw_image(dataset, indices)
-            data = build_fast_batch(
+            sync()
+            preprocess_start = time.perf_counter()
+            data = preprocess(
                 dataset, indices, raw_rgb, raw_depth, depth_scale, model_cache)
-            count = len(indices)
-            if device.type == 'cuda':
-                torch.cuda.synchronize()
+            if preprocess_target.startswith('cuda'):
+                sync()
             t0 = time.perf_counter()
+            count = len(indices)
             if count in graphs:
                 static, graph, output = graphs[count]
-                for name in MODEL_INPUT_KEYS:
+                for name in input_keys:
                     static[name].copy_(data[name])
                 graph.replay()
                 pose, quality = output
             else:
                 eager_in = {name: data[name].to(device)
-                            for name in MODEL_INPUT_KEYS}
+                            for name in input_keys}
                 pose, quality = decode_batch(forward(eager_in))
             pose_np = pose.cpu().numpy().copy()
             quality_np = quality.cpu().numpy().copy()
             classes_np = data['class_id'].numpy().reshape(-1)
             radii = np.asarray([
-                opt.obj_radius[int(class_id)] for class_id in classes_np])
+                dataset.obj_radius[int(class_id)] for class_id in classes_np])
             restored = pose_np.copy()
             restored[:, :, 3] = (
                 restored[:, :, 3] * radii[:, None]
                 + data['mean_xyz'].numpy())
-            if device.type == 'cuda':
-                torch.cuda.synchronize()
-            pose_time = time.perf_counter() - t0
+            sync()
+            pose_end = time.perf_counter()
+            pose_time = pose_end - t0
 
             detector_times = np.asarray([
                 dataset.data_list[i]['detector_time'] for i in indices],
@@ -778,7 +750,14 @@ def main():
             detector_value = float(detector_times[0])
             image_time = pose_time + (detector_value if detector_value >= 0
                                       else 0.0)
-            pose_seconds.append(pose_time)
+            preprocess_time = t0 - preprocess_start
+            image_time += preprocess_time
+            per_image.append({'scene_id':key[0],'im_id':key[1],'proposals':count,
+                              'preprocess_s':preprocess_time,'network_and_decode_s':pose_time,
+                              'loaded_rgbd_to_pose_s':preprocess_time+pose_time,
+                              'detection_record_s':detector_value})
+            network_seconds.append(pose_time)
+            pose_seconds.append(pose_end - preprocess_start)
             total_seconds.append(image_time)
 
             det_scores = np.asarray([
@@ -793,7 +772,7 @@ def main():
                 scores = [max(float(d), 1e-6) for d in det_scores]
             bop_ids = [cls_to_bop[int(c) + 1] for c in classes_np]
             csv_time = (image_time if args.csv_time_mode == 'det_plus_pose'
-                        else pose_time)
+                        else preprocess_time + pose_time)
             # generate_bop_csv sums per-proposal times within an image, so
             # pass the per-instance share of the image time.
             per_proposal_time = csv_time / max(1, count)
@@ -831,6 +810,14 @@ def main():
         'csv': csv_path,
         'coverage': coverage,
         'pose_time_s': _summary(pose_seconds),
+        'loaded_rgbd_to_pose_s': _summary([r['loaded_rgbd_to_pose_s'] for r in per_image]),
+        'network_and_decode_s': _summary(network_seconds),
+        'preprocess_s': _summary([r['preprocess_s'] for r in per_image]),
+        'preprocess_target': preprocess_target,
+        'native_center': preprocess_target == 'cuda-u16',
+        'object_cache': str(object_cache) if object_cache else None,
+        'device': torch.cuda.get_device_name(device) if cuda else 'cpu',
+        'per_image_stage_s': per_image,
         'image_time_s': _summary(total_seconds),
         'wall_time_s': wall,
         'csv_time_mode': args.csv_time_mode,
@@ -844,13 +831,13 @@ def main():
         'graph_capture_fallbacks': sorted(graph_errors),
         'verified_images': verify_count,
         'timing_note': (
-            'pose time = H2D + forward + fused decode + D2H + metric '
-            'translation restore, CUDA synchronized, one batch per image; '
-            'csv time adds the detector time from the detection JSON '
-            '(BOP detector+pose convention)'),
+            'Pose latency starts after RGB-D decoding and includes preprocessing, '
+            'device transfers, inference, decoding and translation restoration. '
+            'Detection-inclusive latency adds the time recorded in the detector file.'),
     }
     report_path = args.report_json or (csv_path[:-4] + '_report.json')
-    with open(report_path, 'w') as stream:
+    Path(report_path).parent.mkdir(parents=True, exist_ok=True)
+    with open(report_path, 'w', encoding='utf-8') as stream:
         json.dump(summary, stream, indent=2)
     print('EVAL_SUMMARY ' + json.dumps(summary))
 

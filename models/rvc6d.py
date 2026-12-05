@@ -16,6 +16,8 @@ The class hierarchy is intentionally flat: every module of the paper's
 Fig. 1 pipeline is constructed and wired here in data-flow order.
 """
 
+from types import MethodType
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -52,12 +54,24 @@ BMC_OPTION_NAMES = {
 }
 
 
+def _encoder_group_norm(module, activations):
+    if activations.dtype != torch.bfloat16:
+        return nn.GroupNorm.forward(module, activations)
+    # On this runtime the native GPU GroupNorm needs input and affine dtypes
+    # to match. Convert the affine values for the operation and retain the
+    # FP32 master parameters and optimizer state.
+    weight = module.weight.to(activations.dtype) if module.weight is not None else None
+    bias = module.bias.to(activations.dtype) if module.bias is not None else None
+    with torch.autocast(device_type='cuda', enabled=False):
+        return F.group_norm(activations, module.num_groups, weight, bias, module.eps)
+
 class RVC6D(nn.Module):
     """Compact RGB-D 6D pose estimator with a single-pass F-A-G pipeline."""
 
     parameter_budget = PARAMETER_BUDGET
 
-    def __init__(self, num_class=30, width=WIDTH, **bmc_kwargs):
+    def __init__(self, num_class=30, width=WIDTH, corr_frontend=1,
+                 corr_backend=1, **bmc_kwargs):
         super().__init__()
         width = int(width)
         if width != WIDTH:
@@ -66,6 +80,15 @@ class RVC6D(nn.Module):
         self.width = width
         self.channels = width * 2
         channels = self.channels
+        # 2x2 correspondence-use matrix switches: F = CAD context write-back
+        # into features (H11/H10 = 1, H01/H00 = 0); G = CAD residual
+        # statistics input to the shared refiner (H11/H01 = 1, H10/H00 = 0).
+        # Both switches gate forward use only: correspondence is always
+        # computed and supervised, and every parameter stays constructed.
+        self.corr_frontend = int(corr_frontend)
+        self.corr_backend = int(corr_backend)
+        if self.corr_frontend not in (0, 1) or self.corr_backend not in (0, 1):
+            raise ValueError('corr_frontend/corr_backend must be 0 or 1')
 
         # ---- F: reliability-aware dual-encoder feature organization ----
         self.geometry_descriptor = GeometryDescriptor()
@@ -90,10 +113,12 @@ class RVC6D(nn.Module):
 
         # ---- G: visible-surface correspondence and bounded refinement ----
         self.cad_fusion = CADCorrespondenceFusion(
-            channels, rank=CORRESPONDENCE_RANK)
+            channels, rank=CORRESPONDENCE_RANK,
+            use_writeback=bool(self.corr_frontend))
         self.axial_context = AxialContextMixer(channels)
         self.pose_refiner = KeypointResidualRefiner(
-            channels, iterations=REFINEMENT_ITERATIONS)
+            channels, iterations=REFINEMENT_ITERATIONS,
+            use_cad_residual=bool(self.corr_backend))
 
         # ---- B: training-only balanced modality constraint ----
         options = {
@@ -102,6 +127,25 @@ class RVC6D(nn.Module):
         self.adaptive_bmc = AdaptiveBMCRegularizer(
             channels=channels, **options)
         self._last_bmc = {}
+        self.encoder_bf16 = False
+        self.encoder_channels_last = False
+        self.encoder_bf16_norm = False
+
+    def keep_encoder_bf16_norm(self):
+        for layer in (
+                self.rgb_encoder, self.xyz_encoder, self.low_fusion,
+                self.high_fusion, self.final_fusion, self.context, self.detail_adapter):
+            for module in layer.modules():
+                if isinstance(module, nn.GroupNorm):
+                    module.forward = MethodType(_encoder_group_norm, module)
+        self.encoder_bf16_norm = True
+
+    def set_encoder_layout(self):
+        self.encoder_channels_last = True
+        for layer in (
+                self.rgb_encoder, self.xyz_encoder, self.low_fusion,
+                self.high_fusion, self.final_fusion, self.context, self.detail_adapter):
+            layer.to(memory_format=torch.channels_last)
 
     def forward_features(self, rgb, xyz, depth_valid, point_weight):
         """F: encode, fuse at two scales, and refine boundary detail.
@@ -115,29 +159,43 @@ class RVC6D(nn.Module):
         condition = torch.cat((
             valid, reliability, descriptor[:, 6:7]), dim=1)
 
-        appearance_low = self.rgb_encoder.encode_low(rgb)
-        geometry_low = self.xyz_encoder.encode_low(descriptor)
-        appearance_low, geometry_low = self.low_fusion(
-            appearance_low, geometry_low, condition)
-        appearance = self.rgb_encoder.encode_high(appearance_low)
-        geometry = self.xyz_encoder.encode_high(geometry_low)
-        appearance, geometry = self.high_fusion(
-            appearance, geometry, condition)
+        amp = self.training and self.encoder_bf16
+        if self.training and self.encoder_channels_last:
+            rgb = rgb.contiguous(memory_format=torch.channels_last)
+            descriptor = descriptor.contiguous(memory_format=torch.channels_last)
+        with torch.autocast(device_type='cuda', dtype=torch.bfloat16, enabled=amp):
+            appearance_low = self.rgb_encoder.encode_low(rgb)
+            geometry_low = self.xyz_encoder.encode_low(descriptor)
+            if amp and self.encoder_bf16_norm:
+                condition = condition.to(appearance_low.dtype)
+            appearance_low, geometry_low = self.low_fusion(
+                appearance_low, geometry_low, condition)
+            appearance = self.rgb_encoder.encode_high(appearance_low)
+            geometry = self.xyz_encoder.encode_high(geometry_low)
+            appearance, geometry = self.high_fusion(
+                appearance, geometry, condition)
+        if amp:
+            bmc_appearance, bmc_geometry = appearance.float(), geometry.float()
+            if not self.encoder_bf16_norm:
+                appearance, geometry = bmc_appearance, bmc_geometry
+        else:
+            bmc_appearance, bmc_geometry = appearance, geometry
 
         if self.training:
             self._last_bmc = self.adaptive_bmc(
-                appearance, geometry, valid, reliability)
+                bmc_appearance, bmc_geometry, valid, reliability)
         else:
             self._last_bmc = {}
-        fused = self.final_fusion(appearance, geometry, condition)
-        features = self.context(fused)
-        features = self.detail_adapter(features, rgb, xyz, valid, reliability)
+        with torch.autocast(device_type='cuda', dtype=torch.bfloat16, enabled=amp):
+            fused = self.final_fusion(appearance, geometry, condition)
+            features = self.context(fused)
+            features = self.detail_adapter(features, rgb, xyz, valid, reliability)
+        if amp or (self.training and self.encoder_channels_last):
+            features = features.float().contiguous()
         return features, valid, reliability
 
     def forward(self, rgb, xyz, depth, cls_ids, model_xyz=None,
                 point_weight=None):
-        if model_xyz is None:
-            raise ValueError('RVC6D requires normalized CAD model_xyz')
         if point_weight is None:
             point_weight = depth
         cls_ids = cls_ids.view(rgb.size(0)).long()
@@ -145,12 +203,21 @@ class RVC6D(nn.Module):
         # F
         features, valid, reliability = self.forward_features(
             rgb, xyz, depth, point_weight)
-        # A: object token conditioning shared by both hypothesis branches
-        features, object_token = self.object_conditioner(
-            features, cls_ids, model_xyz)
-        # G: dense visible-surface CAD correspondence
-        features, cad_info = self.cad_fusion(
-            features, object_token, model_xyz, xyz, valid, reliability)
+        # Reuse checkpoint-specific tokens and anchors for cached inference.
+        if model_xyz is None:
+            if not hasattr(self, 'cached_object_token'):
+                raise ValueError('Supply normalized CAD points or load object conditioning')
+            object_token = self.cached_object_token[cls_ids]
+            scale, shift = self.object_conditioner.film(object_token).chunk(2, dim=1)
+            features = features * (1.0 + 0.25 * torch.tanh(scale)[:, :, None, None])
+            features = features + 0.25 * shift[:, :, None, None]
+            features, cad_info = self.cad_fusion(
+                features, object_token, self.cached_anchor_xyz[cls_ids],
+                xyz, valid, reliability, preselected=True)
+        else:
+            features, object_token = self.object_conditioner(features, cls_ids, model_xyz)
+            features, cad_info = self.cad_fusion(
+                features, object_token, model_xyz, xyz, valid, reliability)
         features = self.axial_context(features)
 
         rotation = self.rotation_head(
@@ -215,9 +282,9 @@ class RVC6D(nn.Module):
             'anchor_entropy': rotation['anchor_entropy'].contiguous(),
             'rot_attention': rotation['rotation_attention'].contiguous(),
             'routing_probability': pred_s[:, None].contiguous(),
-            'rvc6d_ambiguity_enabled': pred_s.new_tensor(1.0),
-            'rvc6d_geometry_enabled': pred_s.new_tensor(1.0),
-            'rvc6d_refinement_enabled': pred_s.new_tensor(1.0),
+            'rvc6d_ambiguity_enabled': pred_s.new_ones(()),
+            'rvc6d_geometry_enabled': pred_s.new_ones(()),
+            'rvc6d_refinement_enabled': pred_s.new_ones(()),
         }
         predictions.update(cad_info)
         predictions.update(refinement)
@@ -233,6 +300,8 @@ class RVC6D(nn.Module):
             'model': 'RVC6D',
             'width': self.width,
             'channels': self.channels,
+            'corr_frontend': self.corr_frontend,
+            'corr_backend': self.corr_backend,
             'rotation_hypotheses': ROTATION_HYPOTHESES,
             'depth_hypotheses': DEPTH_HYPOTHESES,
             'correspondence_rank': CORRESPONDENCE_RANK,
@@ -298,7 +367,7 @@ class RVC6DLoss(SARRPoseLoss):
                     tuple(model_xyz.shape)))
         return model_xyz
 
-    def _correspondence_losses(self, preds, gt_r, gt_t, model_xyz):
+    def _correspondence_losses(self, preds, gt_r, gt_t, model_xyz, cls_ids):
         logits = preds['cad_attention_logits']
         batch, anchors, height, width = logits.shape
         observed = preds['cad_observed_xyz'].flatten(2).transpose(1, 2)
@@ -385,19 +454,20 @@ class RVC6DLoss(SARRPoseLoss):
             if not bool(torch.isfinite(loss).all().item()):
                 raise FloatingPointError(
                     'RVC6D total loss became non-finite')
-        metrics['pose_loss'] = float(pose_loss.detach().item())
-        metrics['BMC_loss'] = float(
-            regularizer.detach().item()) if applied else 0.0
+        metric = (torch.Tensor.detach if getattr(self, 'defer_training_metrics', False)
+                  else torch.Tensor.item)
+        metrics['pose_loss'] = metric(pose_loss)
+        metrics['BMC_loss'] = metric(regularizer) if applied else 0.0
         for key, value in preds.items():
             if key.startswith('bmc_') and key != 'bmc_regularizer':
-                metrics[key] = float(value.detach().item())
+                metrics[key] = metric(value)
 
         # G: correspondence, inlier and three-stage refinement supervision.
         if model_xyz is None:
             raise ValueError('RVC6D loss requires model_xyz')
         model_xyz = self._coerce_model_xyz(model_xyz, gt_r)
         correspondence, inlier, accuracy, inlier_ratio = (
-            self._correspondence_losses(preds, gt_r, gt_t, model_xyz))
+            self._correspondence_losses(preds, gt_r, gt_t, model_xyz, cls_ids))
         stage_rotation, stage_center = self._stage_losses(
             preds, gt_r, gt_t, cls_ids)
         auxiliary = (
@@ -408,17 +478,16 @@ class RVC6DLoss(SARRPoseLoss):
         loss = loss + auxiliary
         _finite_tensor('RVC6D loss', loss)
         metrics.update({
-            'geometry_auxiliary_loss': float(auxiliary.detach()),
-            'correspondence_loss': float(correspondence.detach()),
-            'surface_inlier_loss': float(inlier.detach()),
-            'refinement_rotation_loss': float(stage_rotation.detach()),
-            'refinement_center_loss': float(stage_center.detach()),
-            'correspondence_accuracy': float(accuracy.detach()),
-            'surface_inlier_ratio': float(inlier_ratio.detach()),
-            'refinement_gate': float(
-                preds['refinement_gate'].detach().mean()),
+            'geometry_auxiliary_loss': metric(auxiliary),
+            'correspondence_loss': metric(correspondence),
+            'surface_inlier_loss': metric(inlier),
+            'refinement_rotation_loss': metric(stage_rotation),
+            'refinement_center_loss': metric(stage_center),
+            'correspondence_accuracy': metric(accuracy),
+            'surface_inlier_ratio': metric(inlier_ratio),
+            'refinement_gate': metric(preds['refinement_gate'].mean()),
         })
-        metrics['SARR_loss'] = float(loss.detach())
+        metrics['SARR_loss'] = metric(loss)
         return loss, metrics
 
 

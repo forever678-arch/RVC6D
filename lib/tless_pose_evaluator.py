@@ -22,8 +22,8 @@ class TLessPoseEvaluator:
 
     def __init__(self, csv_output_path=None, diameters=None):
         """
-        diameters: dict or list, indexed by object id (1..30) with the diameter in metres
-                   e.g. diameters[1] = 0.12 means object 1 has a 12 cm diameter
+        diameters: dict or list, 索引为 obj_id (1~30), 值为该物体的直径（米）
+                   例如 diameters[1] = 0.12 表示物体1的直径为12cm
         """
         n_cls = cls_num
         
@@ -33,10 +33,10 @@ class TLessPoseEvaluator:
         self.cls_add_s_dis = [list() for i in range(n_cls)]
         sym_cls_ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 24, 25, 26, 27, 28, 29]
         self.sym_cls_ids = [i+1 for i in sym_cls_ids]
-        # Diameter lookup
-        self.diameters = diameters  # indexed by class id; index 0 is unused
+        # 存储直径信息
+        self.diameters = diameters  # 预期为列表，索引对应cls_id（0号不用）
 
-        # BOP-format result buffer
+        # 用于存储BOP格式结果
         self.bop_results = []
         self.csv_output_path = csv_output_path
         self.current_scene_id = 0
@@ -94,7 +94,7 @@ class TLessPoseEvaluator:
         if results_list is None:
             results_list = self.bop_results
 
-        # # Clear previous results to avoid duplicated writes
+        # # 清空旧结果，防止下次重复写入
         # self.bop_results.clear()
     
         if not results_list:
@@ -109,7 +109,7 @@ class TLessPoseEvaluator:
             return
     
         os.makedirs(os.path.dirname(csv_path), exist_ok=True)
-        # Group by (scene_id, im_id) and unify the time
+        # 按 (scene_id, im_id) 分组，统一时间
         from collections import defaultdict
         grouped = defaultdict(list)
         for source in results_list:
@@ -121,17 +121,17 @@ class TLessPoseEvaluator:
     
         # unified_results = []
         # for key, group in grouped.items():
-        #     # Use the first (or the average) time per image
+        #     # 统一时间：取第一个或平均值（这里取第一个）
         #     uniform_time = group[0].get('time', -1.0)
         #     for res in group:
         #         res['time'] = uniform_time
         #         unified_results.append(res)
         unified_results = []
         for key, group in grouped.items():
-            # Sum the times of all detections in the image
+            # 计算该图片所有检测的时间总和
             total_time = sum(res.get('time', 0.0) for res in group)
             for res in group:
-                res['time'] = total_time   # one shared image time
+                res['time'] = total_time   # 统一设置为总时间
                 unified_results.append(res)
     
         with open(csv_path, 'w', newline='') as f:
@@ -171,7 +171,7 @@ class TLessPoseEvaluator:
     def cal_auc(self):
         # Rebuild the aggregate each time so repeated reporting is idempotent.
         self.cls_add_s_dis[0] = []
-        # Merge symmetric and asymmetric distances into add_s_dis
+        # 合并对称与非对称距离到 add_s_dis
         for cls_id in range(1, self.n_cls):
             if cls_id in self.sym_cls_ids:
                 self.cls_add_s_dis[cls_id] = self.cls_adds_dis[cls_id]
@@ -185,8 +185,8 @@ class TLessPoseEvaluator:
         add_2cm_lst = []
         adds_2cm_lst = []
         add_s_2cm_lst = []
-        # Track the 0.1*diam accuracy
-        add_s_diam_acc_lst = []  # per-class accuracy in percent
+        # 新增：存储 0.1*diam 正确率
+        add_s_diam_acc_lst = []  # 每个类别的正确率（百分比）
         diam_coeff = 0.1
 
         for i in range(self.n_cls):
@@ -200,8 +200,8 @@ class TLessPoseEvaluator:
             adds_2cm_lst.append(adds_2cm)
             add_s_2cm_lst.append(add_s_2cm)
 
-            # ---- ADD(-S) < 0.1*diam accuracy ----
-            diam_acc = -1.0  # -1 marks not computed
+            # ---- 计算 ADD(-S) < 0.1*diam 正确率 ----
+            diam_acc = -1.0  # -1 表示未计算
             if hasattr(self, 'diameters') and self.diameters is not None and i > 0:
                 diam = self.diameters[i]
                 
@@ -222,7 +222,7 @@ class TLessPoseEvaluator:
             if diam_acc >= 0:
                 print("ADD(-S) < 0.1*diam: {:.2f}%".format(diam_acc))
 
-        # Average over classes with a valid diameter only
+        # 平均（仅对有有效直径的类别求平均）
         valid_diam = [v for v in add_s_diam_acc_lst[1:] if v >= 0]
         avg_add_s_diam = np.mean(valid_diam) if valid_diam else -1.0
 
@@ -245,7 +245,7 @@ class TLessPoseEvaluator:
             print("ADD(-S) < 0.1*diam (all): {:.2f}%".format(add_s_diam_acc_lst[0]))
 
         # if self.csv_output_path and self.bop_results:
-        # # Copy and clear to avoid duplicated writes
+        # # 复制一份并清空，避免下次重复
         #     results_copy = self.bop_results[:]
         #     self.bop_results.clear()
         #     self.generate_bop_csv(results_list=results_copy)
@@ -340,7 +340,7 @@ class TLessPoseEvaluator:
         return targ
 
 
-# ==================== Helper functions ====================
+# ==================== 辅助函数 ====================
 def eval_metric(pred_RT, pred_cls_id, gt_RT, gt_cls_id, models_pts):
     n_cls = cls_num
     cls_add_dis = [list() for i in range(n_cls)]

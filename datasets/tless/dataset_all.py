@@ -9,7 +9,6 @@ import torch
 import torch.utils.data as data
 import torch.nn.functional as F
 import torchvision.transforms as transforms
-import open3d as o3d
 from lib.point_filter import POINT_FILTER_CHOICES, compute_point_filter
 
 
@@ -69,7 +68,7 @@ class PoseDataset(data.Dataset):
                  point_filter='mad_soft', depth_augmentation=False,
                  depth_dropout=0.0, depth_noise_std=0.0,
                  depth_hole_probability=0.0, bbox_jitter=None,
-                 dataset='tless'):
+                 dataset='tless', load_cad_templates=True):
         self.dataset = dataset
         self.mode = mode
         self.num_pt = num_pt
@@ -192,7 +191,9 @@ class PoseDataset(data.Dataset):
         # --- 3. Load CAD template point clouds ---
         class_file_path = os.path.join(self.root, 'classes.txt')
         self.cld = []
-        if os.path.exists(class_file_path):
+        if load_cad_templates and os.path.exists(class_file_path):
+            import open3d as o3d
+
             with open(class_file_path, 'r') as class_file:
                 while 1:
                     class_input = class_file.readline()
@@ -215,7 +216,7 @@ class PoseDataset(data.Dataset):
                         
                     except Exception as e:
                         print(f"Error reading point cloud {file_path}: {e}")
-        else:
+        elif load_cad_templates:
             print("Warning: classes.txt not found. Cannot load template point clouds.")
 
         # --- 4. Initialize remaining parameters ---
@@ -298,6 +299,7 @@ class PoseDataset(data.Dataset):
             mask_dir = os.path.join(scene_path, 'mask_visib')
             if not os.path.isdir(mask_dir):
                 mask_dir = os.path.join(scene_path, 'mask')
+            have_masks = os.path.isdir(mask_dir)
             rgb_dir = os.path.join(scene_path, 'rgb')
             depth_dir = os.path.join(scene_path, 'depth')
             # PBR uses JPEG while the real PrimeSense splits use PNG.
@@ -329,7 +331,7 @@ class PoseDataset(data.Dataset):
                     data_package.append({
                         'rgb_path': os.path.join(rgb_dir, f'{im_id_int:06d}{rgb_ext}'),
                         'depth_path': os.path.join(depth_dir, f'{im_id_int:06d}.png'),
-                        'mask_path': os.path.join(mask_dir, mask_name),
+                        'mask_path': os.path.join(mask_dir, mask_name) if have_masks else '',
                         'gt_info': gt_info_entry,
                         'gt_bbox_info': info_item,
                         'bbox': bbox,
@@ -608,8 +610,7 @@ class PoseDataset(data.Dataset):
         # while ``geometry_mask`` is its support for loss/voting and for
         # keeping invalid XYZ values at zero. No segmentation is consulted.
         point_weight, point_support = compute_point_filter(
-            depth_resized, xyz, diam, mode=self.point_filter,
-            minimum_support=32)
+            depth_resized, xyz, diam, mode=self.point_filter, minimum_support=32)
         xyz_all = xyz.copy() * depth_valid_mask[:, :, np.newaxis]
         geometry_mask = point_support.astype(np.float32)
         xyz = xyz * geometry_mask[:, :, np.newaxis]

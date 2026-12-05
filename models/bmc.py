@@ -113,6 +113,7 @@ class AdaptiveBMCRegularizer(nn.Module):
         self.register_buffer(
             'controller_updates', torch.tensor(0, dtype=torch.long),
             persistent=True)
+        self.use_device_controller = False
         self.register_buffer(
             'ema_pose_metric', torch.tensor(0.0), persistent=True)
         self.register_buffer(
@@ -205,7 +206,34 @@ class AdaptiveBMCRegularizer(nn.Module):
             rgb_std.min(), geometry_std.min())
 
     @torch.no_grad()
+    def _update_controller_on_device(self, shared_cka, specific_cka):
+        first = self.controller_updates == 0
+        for average, current in ((self.ema_shared_cka, shared_cka),
+                                 (self.ema_specific_cka, specific_cka)):
+            updated = torch.add(
+                average * self.ema_decay, current, alpha=1.0 - self.ema_decay)
+            average.copy_(torch.where(first, current, updated))
+        self.controller_updates.add_(1)
+        adjust = (
+            (self.controller_updates >= self.warmup_steps)
+            & (self.controller_updates.remainder(self.control_interval) == 0))
+        shared_error = _signed_deadzone(
+            self.shared_target - self.ema_shared_cka, self.deadband)
+        specific_error = _signed_deadzone(
+            self.ema_specific_cka - self.specific_target, self.deadband)
+        shared_error = (
+            torch.relu(shared_error) * self._pose_poor_gate()
+            - torch.relu(-shared_error))
+        for multiplier, error in ((self.shared_multiplier, shared_error),
+                                  (self.specific_multiplier, specific_error)):
+            proposed = (1.0 + error).clamp(self.min_multiplier, self.max_multiplier)
+            multiplier.copy_(torch.where(adjust, proposed, multiplier))
+
+    @torch.no_grad()
     def _update_controller(self, shared_cka, specific_cka):
+        if self.use_device_controller:
+            self._update_controller_on_device(shared_cka, specific_cka)
+            return
         updates = int(self.controller_updates.item())
         if updates == 0:
             self.ema_shared_cka.copy_(shared_cka)
@@ -244,6 +272,19 @@ class AdaptiveBMCRegularizer(nn.Module):
         value = torch.as_tensor(
             value, device=self.ema_pose_metric.device,
             dtype=self.ema_pose_metric.dtype)
+        if self.use_device_controller:
+            if value.numel() != 1:
+                return
+            value = value.reshape(())
+            seen = self.pose_metric_updates != 0
+            finite = torch.isfinite(value)
+            updated = torch.add(
+                self.ema_pose_metric * self.pose_ema_decay, value,
+                alpha=1.0 - self.pose_ema_decay)
+            updated = torch.where(seen, updated, value)
+            self.ema_pose_metric.copy_(torch.where(finite, updated, self.ema_pose_metric))
+            self.pose_metric_updates.add_(finite.to(self.pose_metric_updates.dtype))
+            return
         if value.numel() != 1 or not bool(torch.isfinite(value).item()):
             return
         if int(self.pose_metric_updates.item()) == 0:
@@ -255,6 +296,12 @@ class AdaptiveBMCRegularizer(nn.Module):
 
     @torch.no_grad()
     def _pose_poor_gate(self):
+        if self.use_device_controller:
+            observed = (
+                (self.ema_pose_metric - self.pose_metric_target)
+                / self.pose_metric_target
+            ).clamp(0.0, 1.0)
+            return torch.where(self.pose_metric_updates == 0, 1.0, observed)
         if int(self.pose_metric_updates.item()) == 0:
             return self.ema_pose_metric.new_ones(())
         return (
@@ -272,7 +319,15 @@ class AdaptiveBMCRegularizer(nn.Module):
         minimum_mass = max(4.0, self.min_support_ratio * feature_pixels)
         sample_valid = (
             (rgb_mass >= minimum_mass) & (geometry_mass >= minimum_mass))
-        effective_samples = int(sample_valid.sum().item())
+        if self.use_device_controller:
+            indices = sample_valid.nonzero(as_tuple=True)[0]
+            effective_samples = indices.numel()
+            controller_count = lambda: self.controller_updates.detach().float().clone()
+            pose_count = lambda: self.pose_metric_updates.detach().float().clone()
+        else:
+            effective_samples = int(sample_valid.sum().item())
+            controller_count = lambda: rgb_pooled.new_tensor(float(self.controller_updates.item()))
+            pose_count = lambda: rgb_pooled.new_tensor(float(self.pose_metric_updates.item()))
         zero = (appearance.sum() + geometry.sum()) * 0.0
         if effective_samples < self.min_samples:
             return {
@@ -306,19 +361,21 @@ class AdaptiveBMCRegularizer(nn.Module):
                 'bmc_ema_shared_cka': self.ema_shared_cka.detach().clone(),
                 'bmc_ema_specific_cka': (
                     self.ema_specific_cka.detach().clone()),
-                'bmc_controller_updates': zero.detach() + float(
-                    self.controller_updates.item()),
+                'bmc_controller_updates': controller_count(),
                 'bmc_pose_metric_ema': self.ema_pose_metric.detach().clone(),
-                'bmc_pose_metric_updates': zero.detach() + float(
-                    self.pose_metric_updates.item()),
+                'bmc_pose_metric_updates': pose_count(),
                 'bmc_shared_poor_gate': self._pose_poor_gate().detach(),
                 'bmc_effective_samples': zero.detach() + float(
                     effective_samples),
                 'bmc_skipped': zero.detach() + 1.0,
             }
 
-        rgb_pooled = rgb_pooled[sample_valid]
-        geometry_pooled = geometry_pooled[sample_valid]
+        if self.use_device_controller:
+            rgb_pooled = rgb_pooled.index_select(0, indices)
+            geometry_pooled = geometry_pooled.index_select(0, indices)
+        else:
+            rgb_pooled = rgb_pooled[sample_valid]
+            geometry_pooled = geometry_pooled[sample_valid]
         rgb_shared, rgb_specific = rgb_pooled.split(
             self.half_channels, dim=1)
         geometry_shared, geometry_specific = geometry_pooled.split(
@@ -343,14 +400,20 @@ class AdaptiveBMCRegularizer(nn.Module):
             rgb_specific_min_std, geometry_specific_min_std,
         ) = self._specific_loss(rgb_specific, geometry_specific)
 
-        active = (
-            int(self.controller_updates.item()) >= self.warmup_steps)
-        shared_weight = (
-            self.shared_base_weight * self.shared_multiplier
-            if active else self.shared_multiplier.new_zeros(()))
-        specific_weight = (
-            self.specific_base_weight * self.specific_multiplier
-            if active else self.specific_multiplier.new_zeros(()))
+        if self.use_device_controller:
+            active = self.controller_updates >= self.warmup_steps
+            shared_weight = torch.where(
+                active, self.shared_base_weight * self.shared_multiplier, 0.0)
+            specific_weight = torch.where(
+                active, self.specific_base_weight * self.specific_multiplier, 0.0)
+        else:
+            active = int(self.controller_updates.item()) >= self.warmup_steps
+            shared_weight = (
+                self.shared_base_weight * self.shared_multiplier
+                if active else self.shared_multiplier.new_zeros(()))
+            specific_weight = (
+                self.specific_base_weight * self.specific_multiplier
+                if active else self.specific_multiplier.new_zeros(()))
         regularizer = (
             shared_weight * shared_loss
             + specific_weight * specific_loss)
@@ -387,11 +450,9 @@ class AdaptiveBMCRegularizer(nn.Module):
             'bmc_ema_shared_cka': self.ema_shared_cka.detach().clone(),
             'bmc_ema_specific_cka': (
                 self.ema_specific_cka.detach().clone()),
-            'bmc_controller_updates': shared_cka.new_tensor(
-                float(self.controller_updates.item())),
+            'bmc_controller_updates': controller_count(),
             'bmc_pose_metric_ema': self.ema_pose_metric.detach().clone(),
-            'bmc_pose_metric_updates': shared_cka.new_tensor(
-                float(self.pose_metric_updates.item())),
+            'bmc_pose_metric_updates': pose_count(),
             'bmc_shared_poor_gate': self._pose_poor_gate().detach(),
             'bmc_effective_samples': shared_cka.new_tensor(
                 float(effective_samples)),

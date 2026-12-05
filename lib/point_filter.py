@@ -7,7 +7,7 @@ POINT_FILTER_CHOICES = ('valid', 'diameter_hard', 'mad_soft')
 
 
 def compute_point_filter(depth, centered_xyz, diameter, mode='mad_soft',
-                         minimum_support=32):
+                         minimum_support=32, stats=None, *, xyz_is_finite=False):
     """Return a soft reliability map and its nonzero support.
 
     All inputs are inference-available: bbox depth/XYZ and known object size.
@@ -21,9 +21,13 @@ def compute_point_filter(depth, centered_xyz, diameter, mode='mad_soft',
     if centered_xyz.shape != depth.shape + (3,):
         raise ValueError('centered_xyz must have shape depth.shape + (3,)')
 
-    finite_xyz = np.isfinite(centered_xyz).all(axis=2)
-    valid = np.isfinite(depth) & (depth > 0.0) & finite_xyz
+    valid = np.isfinite(depth) & (depth > 0.0)
+    if not xyz_is_finite:
+        valid &= np.isfinite(centered_xyz).all(axis=2)
     valid_weight = valid.astype(np.float32)
+    if stats is not None:
+        stats['no_valid'] = not bool(valid.any())
+        stats['fallback'] = False
     if mode == 'valid' or not np.any(valid):
         return valid_weight, valid
 
@@ -49,6 +53,8 @@ def compute_point_filter(depth, centered_xyz, diameter, mode='mad_soft',
     weight *= valid_weight
     support = valid & (weight >= 0.05)
     if int(support.sum()) < int(minimum_support):
+        if stats is not None:
+            stats['fallback'] = True
         return valid_weight, valid
     weight *= support.astype(np.float32)
     return weight, support
