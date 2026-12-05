@@ -134,5 +134,17 @@
     "12": {
       "warnup_iters": 121
     }
+  },
+  "dataset_overrides": {
+    "tless": {
+      "dataset": "tless",
+      "train_splits": [
+        "train_pbr",
+        "train_primesense"
+      ]
+    }
+  },
+  "tless_specialist_overrides": {
+    "warmup_epoch_fraction": 0.5
   }
 }

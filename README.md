@@ -98,7 +98,17 @@ Use **--object-id** with one of **1, 5, 6, 8, 9, 10, 11, 12** to repeat the fine
 
 The default inference export uses the **last saved checkpoint**. Shared training writes **checkpoint_selected.pt**, and per-object training writes **XX.pt**, alongside resumable checkpoints. When EMA is enabled, the inference export uses the selected checkpoint's EMA weights. Validation metrics are logged for diagnostics. The already published benchmark weights retain their original checkpoint selection.
 
-The archived server configuration covers LM-O. T-LESS can be trained through **train.py** by setting **TLESS_ROOT** and passing **--dataset tless --train_splits train_pbr train_primesense**. Those options select the T-LESS data path and do not specify an archived T-LESS experiment.
+Use the same launcher for T-LESS. Set **--dataset tless**, prepare **train_pbr/** and **train_primesense/**, and use BOP object IDs **1–30**. T-LESS uses the same batch size, seed, learning rates, epoch counts, PBR/real sampling, and last-checkpoint selection as LM-O. For a T-LESS specialist, the learning-rate warm-up is half an epoch rounded to optimizer steps, as in the LM-O recipe. The numerical step count follows that object's loader length.
+
+```bash
+python tools/train_release.py \
+  --dataset tless --dataset-root data/tless --output-dir experiments/tless-sm
+
+python tools/train_release.py \
+  --dataset tless --dataset-root data/tless --output-dir experiments/tless-obj01 \
+  --object-id 1 \
+  --warm-start experiments/tless-sm/checkpoints/checkpoint_selected.pt
+```
 
 ## FoundationPose extensions
 

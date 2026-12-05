@@ -14,18 +14,21 @@ CONFIG = ROOT / 'configs' / 'lmo_training.json'
 def build_command(args):
     config = json.loads(CONFIG.read_text(encoding='utf-8'))
     settings = dict(config['shared'])
-    name = 'lmo-sm'
+    settings.update(config['dataset_overrides'].get(args.dataset, {}))
+    name = f'{args.dataset}-sm'
     if args.object_id is not None:
         specialists = config['specialists']
         key = str(args.object_id)
-        if key not in specialists:
+        if args.dataset == 'lmo' and key not in specialists:
             raise ValueError(f'LM-O object ID must be one of: {", ".join(specialists)}')
+        if args.dataset == 'tless' and not 1 <= args.object_id <= 30:
+            raise ValueError('T-LESS object ID must be between 1 and 30')
         if args.warm_start is None:
             raise ValueError('--object-id requires --warm-start with the shared final checkpoint')
         settings.update(config['fine_tuning'])
-        settings.update(specialists[key])
+        settings.update(specialists[key] if args.dataset == 'lmo' else config['tless_specialist_overrides'])
         settings.update(object_id=args.object_id, warm_start=str(args.warm_start.resolve()))
-        name = f'lmo-obj{args.object_id:02d}'
+        name = f'{args.dataset}-obj{args.object_id:02d}'
     elif args.warm_start is not None:
         raise ValueError('--warm-start is used with --object-id')
 
@@ -41,12 +44,13 @@ def build_command(args):
         argv.append('--' + key)
         values = value if isinstance(value, list) else [value]
         argv.extend(str(v).lower() if isinstance(v, bool) else str(v) for v in values)
-    env = dict(config['environment'], LMO_ROOT=str(args.dataset_root.resolve()))
+    env = {**config['environment'], f'{args.dataset.upper()}_ROOT': str(args.dataset_root.resolve())}
     return argv, env
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Launch the archived LM-O RVC6D training recipe.')
+    parser = argparse.ArgumentParser(description='Launch the shared or per-object RVC6D training recipe.')
+    parser.add_argument('--dataset', choices=('lmo', 'tless'), default='lmo')
     parser.add_argument('--dataset-root', type=Path, required=True)
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--object-id', type=int, help='omit for shared training')

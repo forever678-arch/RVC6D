@@ -299,7 +299,9 @@ parser.add_argument('--bmc_pose_metric_target', type=float, default=0.10,
                     help='rotation-loss target gating extra shared alignment')
 parser.add_argument('--bmc_pose_ema_decay', type=float, default=0.99,
                     help='EMA decay of the BMC fused-pose performance gate')
-parser.add_argument('--warnup_iters', type=int, default=1000, help='linear warmup iterations')
+parser.add_argument('--warnup_iters', type=int, default=1000, help='linear warm-up iterations')
+parser.add_argument('--warmup_epoch_fraction', type=float, default=None,
+                    help='derive warm-up steps from this fraction of an epoch')
 parser.add_argument('--weight_decay', type=float, default=5e-4, help='optimizer weight decay')
 parser.add_argument('--grad_clip', type=float, default=5.0, help='maximum gradient norm; <=0 disables clipping')
 parser.add_argument('--noise_trans', type=float, default=0.005, help='range of the random noise of translation added to the training data')
@@ -403,6 +405,8 @@ if opt.prefetch_factor < 1:
     parser.error('--prefetch_factor must be positive')
 if opt.memory_sample_interval < 1:
     parser.error('--memory_sample_interval must be positive')
+if opt.warmup_epoch_fraction is not None and not 0 < opt.warmup_epoch_fraction <= 1:
+    parser.error('--warmup_epoch_fraction must be in (0, 1]')
 if opt.learning_rate <= 0.0:
     parser.error('--learning_rate must be positive')
 if not 0.0 < opt.min_lr_ratio <= 1.0:
@@ -1100,7 +1104,7 @@ def per_processor(gpu, opt):
         optimizer_keys = (
             'learning_rate',
             'min_lr_ratio', 'warmup_start_ratio',
-            'warnup_iters', 'weight_decay')
+            'warnup_iters', 'warmup_epoch_fraction', 'weight_decay')
         def config_mismatches(keys):
             return [
                 '{}: checkpoint={} current={}'.format(
@@ -1272,8 +1276,11 @@ def per_processor(gpu, opt):
     opt.steps_per_epoch = (
         min(len(trainloader), opt.max_train_batches)
         if opt.max_train_batches > 0 else len(trainloader))
+    opt.warmup_steps = opt.warnup_iters
+    if opt.warmup_epoch_fraction is not None:
+        opt.warmup_steps = max(1, round(opt.steps_per_epoch * opt.warmup_epoch_fraction))
     opt.total_train_steps = max(
-        opt.warnup_iters + 1,
+        opt.warmup_steps + 1,
         opt.steps_per_epoch * max(1, opt.nepoch))
     print('optimizer schedule: {} steps/epoch, {} total steps'.format(
         opt.steps_per_epoch, opt.total_train_steps))
@@ -1642,7 +1649,7 @@ def adjust_learning_rate(optimizer, epoch, iter, opt):
     """Adjust the learning rate."""
     if is_rvc6d_model(opt.model):
         learning_rates = apply_warmup_cosine(
-            optimizer, step=iter, warmup_steps=opt.warnup_iters,
+            optimizer, step=iter, warmup_steps=opt.warmup_steps,
             total_steps=opt.total_train_steps,
             minimum_ratio=opt.min_lr_ratio,
             warmup_start_ratio=opt.warmup_start_ratio)

@@ -98,7 +98,17 @@ python tools/train_release.py \
 
 公开训练脚本默认用**最后一次保存的检查点**导出推理权重。共享版导出 **checkpoint_selected.pt**，逐物体版导出 **XX.pt**，同时保留用于续训的检查点。启用 EMA 时导出对应检查点的 EMA 权重。验证指标用于诊断，已发布的榜单权重沿用原实验的检查点选择。
 
-该服务器的训练归档只覆盖 LM-O。T-LESS 仍可用 **train.py** 训练，设置 **TLESS_ROOT** 并传入 **--dataset tless --train_splits train_pbr train_primesense**。这组参数用于选择 T-LESS 数据路径，原始 T-LESS 实验的完整配置尚未从该服务器核实。
+T-LESS 使用同一个启动脚本。指定 **--dataset tless**，准备 **train_pbr/** 和 **train_primesense/**，物体 ID 为 **1–30**。批量大小、随机种子、学习率、训练轮数、PBR/真实数据采样比例和最后检查点选权规则均与 LM-O 相同。逐物体微调的学习率预热按半轮训练折算并取整，具体步数由该物体的数据加载批次数决定。
+
+```bash
+python tools/train_release.py \
+  --dataset tless --dataset-root data/tless --output-dir experiments/tless-sm
+
+python tools/train_release.py \
+  --dataset tless --dataset-root data/tless --output-dir experiments/tless-obj01 \
+  --object-id 1 \
+  --warm-start experiments/tless-sm/checkpoints/checkpoint_selected.pt
+```
 
 ## FoundationPose 扩展版
 
