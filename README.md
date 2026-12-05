@@ -6,10 +6,10 @@ RVC6D is a lightweight RGB-D estimator for the 6D poses of known objects. The de
 
 ## Released inference files
 
-| Dataset | EMA checkpoint | Object conditioning | Epoch |
-| --- | --- | --- | ---: |
-| LM-O | [Weights](checkpoints/rvc6d_lmo.pt) | [Object cache](checkpoints/rvc6d_lmo_object_cache.pt) | 37 |
-| T-LESS | [Weights](checkpoints/rvc6d_tless.pt) | [Object cache](checkpoints/rvc6d_tless_object_cache.pt) | 33 |
+| Dataset | EMA checkpoint | Object conditioning |
+| --- | --- | --- |
+| LM-O | [Weights](checkpoints/rvc6d_lmo.pt) | [Object cache](checkpoints/rvc6d_lmo_object_cache.pt) |
+| T-LESS | [Weights](checkpoints/rvc6d_tless.pt) | [Object cache](checkpoints/rvc6d_tless_object_cache.pt) |
 
 The weights contain only the inference state dictionary and epoch metadata. Each cache stores one object token and 14 normalized CAD anchors per object. The evaluator verifies the dataset, object order, tensor shapes, and checkpoint SHA-256 before use. Cached inference reads the BOP model diameters and skips CAD mesh loading and point sampling.
 
