@@ -80,6 +80,34 @@ LMO_ROOT=data/lmo python train.py \
 
 训练 T-LESS 时，设置 **TLESS_ROOT=data/tless**，使用 **--dataset tless**，物体 ID 取 1 至 30，初始权重改为 **checkpoints/rvc6d_tless.pt**，训练数据改为 **--train_splits train_pbr train_primesense**。训练需要 BOP CAD 网格和对应的 **classes.txt**。验证最优检查点会额外导出为 **XX.pt**，与训练检查点保存在同一目录。可把新训练的权重放入独立目录并通过 **--specialist-dir** 指定。评测可使用发布包中的 **cad_points.npy**，也可提供数据集模型文件和 **classes.txt**，由脚本在启动时采样。
 
+## FoundationPose 扩展版
+
+**RVC6D-SM + FoundationPose** 和 **RVC6D-MM + FoundationPose** 分别以共享版和逐物体版的预测作为初始位姿，再执行五步 FoundationPose RefineNet 细化。细化阶段保留原检测结果和置信度，更新旋转与平移。所有物体共用一份 RefineNet，RVC6D 权重可直接复用。
+
+按照 [FoundationPose 官方说明](https://github.com/NVlabs/FoundationPose#data-prepare) 安装环境并下载 RefineNet 权重。把 **config.yml** 和 **model_best.pth** 放入 **FoundationPose/weights/2023-10-28-18-33-37/**。提供原始 BOP 物体坐标系下的 CAD 网格。脚本默认在 LM-O 中读取 **models/**，在 T-LESS 中读取 **models_cad/**。可用 **--models-dir** 指定网格目录。细化命令在 FoundationPose 环境中运行。
+
+```bash
+# 先用 evaluate_bop_detections.py 导出对应的预测 CSV 和 JSON。
+# 共享版使用默认权重，逐物体版使用 --specialist-dir。
+for mode in sm mm; do
+  base="evaluation/rvc6d-${mode}_lmo-test"
+  python tools/refine_bop_foundationpose.py \
+    --dataset lmo --dataset-root data/lmo \
+    --foundationpose-root /path/to/FoundationPose \
+    --input-csv "$base.csv" --input-report "${base}_report.json" \
+    --output-csv "evaluation/rvc6d-${mode}-foundationpose_lmo-test.csv"
+done
+```
+
+在 T-LESS 上，将数据集、目录和文件名替换为对应的 T-LESS 设置。脚本输出 BOP CSV 和 JSON 计时报告。完整位姿耗时由基础位姿耗时加上单独实测的 RefineNet 阶段构成，含检测耗时只加一次检测文件中的时间记录。RGB-D 文件解码、网格与模型初始化及预热均在计时区间之外。
+
+| 版本 | LM-O BOP19 AR（%） | T-LESS BOP19 AR（%） |
+| --- | ---: | ---: |
+| RVC6D-SM + FoundationPose | 76.57 | 86.64 |
+| RVC6D-MM + FoundationPose | 77.43 | 87.29 |
+
+以上为 RTX 5090 上使用 BOP23 默认检测框的参考实验结果。
+
 ## 参考结果
 
 按 PyTorch profiler 的统计口径，修订后的 RVC6D-SM 约有 **2.45 M 参数**，每个 **128 × 128** 物体裁剪的计算量约为 **4.05 GFLOPs**。下表来自 RTX 5090 上使用 BOP23 默认检测框的同机对比实验。公开评测脚本沿用这一计时与评测口径。

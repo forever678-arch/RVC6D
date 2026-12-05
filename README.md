@@ -80,6 +80,34 @@ LMO_ROOT=data/lmo python train.py \
 
 For T-LESS, set **TLESS_ROOT=data/tless**, use **--dataset tless**, pass an object ID from 1 to 30, initialize with **checkpoints/rvc6d_tless.pt**, and use **--train_splits train_pbr train_primesense**. Training requires the BOP CAD meshes and the corresponding **classes.txt**. The best validation checkpoint is exported as **XX.pt** alongside the training checkpoint. Place newly trained specialists in a separate directory and point **--specialist-dir** at it. You can use the matching released **cad_points.npy** or provide the dataset meshes and **classes.txt** for runtime CAD sampling.
 
+## FoundationPose extensions
+
+**RVC6D-SM + FoundationPose** and **RVC6D-MM + FoundationPose** use the respective base estimates as initialization and apply five iterations of FoundationPose RefineNet. The refinement stage preserves the original detections and confidence scores and updates rotation and translation. It uses a single shared refiner for all objects. No additional RVC6D training is needed.
+
+Set up the [official FoundationPose environment](https://github.com/NVlabs/FoundationPose#data-prepare) and download its RefineNet bundle. Place **config.yml** and **model_best.pth** under **FoundationPose/weights/2023-10-28-18-33-37/**. Provide the BOP CAD meshes in their original object coordinate frames. The script uses **models/** on LM-O and **models_cad/** on T-LESS by default. Use **--models-dir** to select a different mesh directory. Run the refinement commands in the FoundationPose environment.
+
+```bash
+# Generate each input CSV and its matching JSON with evaluate_bop_detections.py.
+# The shared command uses the default weights. The per-object command uses --specialist-dir.
+for mode in sm mm; do
+  base="evaluation/rvc6d-${mode}_lmo-test"
+  python tools/refine_bop_foundationpose.py \
+    --dataset lmo --dataset-root data/lmo \
+    --foundationpose-root /path/to/FoundationPose \
+    --input-csv "$base.csv" --input-report "${base}_report.json" \
+    --output-csv "evaluation/rvc6d-${mode}-foundationpose_lmo-test.csv"
+done
+```
+
+For T-LESS, use **tless**, **data/tless**, and the corresponding T-LESS filenames. The output is a BOP CSV and a JSON timing report. The report adds the separately measured RefineNet stage to the base pose latency. The detection-inclusive time adds the detection record once. RGB-D file decoding, mesh and model initialization, and warm-up are outside the timing interval.
+
+| Variant | LM-O BOP19 AR (%) | T-LESS BOP19 AR (%) |
+| --- | ---: | ---: |
+| RVC6D-SM + FoundationPose | 76.57 | 86.64 |
+| RVC6D-MM + FoundationPose | 77.43 | 87.29 |
+
+These values are from the reference RTX 5090 runs with BOP23 default detections.
+
 ## Reference results
 
 The revised RVC6D-SM model has approximately **2.45 M parameters** and **4.05 GFLOPs per 128 × 128 object crop** under the PyTorch profiler convention. These reference figures are from the RTX 5090 comparison runs using BOP23 default detections. The included evaluator can reproduce the protocol on a new installation.
