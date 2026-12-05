@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import importlib
 # Single GPU only (GPU 0); multi-GPU paths are kept commented out
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # single-GPU setup
+os.environ.setdefault('CUDA_VISIBLE_DEVICES', '0')  # single-GPU setup
 # Distributed backend settings are not needed for single-GPU training
 # os.environ["PL_TORCH_DISTRIBUTED_BACKEND"] = "gloo"
 
@@ -40,13 +40,13 @@ from datasets.tless.dataset_all import PoseDataset as pose_dataset
 # from models import ES6D as pose_net
 # model module is selected dynamically by --model
 from lib.tless_pose_evaluator import TLessPoseEvaluator
-from lib.utils import close_logger, setup_logger
+from lib.utils import close_logger, save_pred_and_gt_json, setup_logger
 # from lib.utils import post_processing_ycb_quaternion as post_processing
 from lib.utils import post_processing_ycb_quaternion_wi_vote as post_processing
 from lib.utils import post_processing_sarr_wi_vote
 from lib.sarr import canonical_rotation_error_degrees, sarr_to_matrix
 from lib.bbox_pipeline import bbox_depth_valid_mask
-from lib.bbox_diagnostics import routing_mask_diagnostics
+from lib.bbox_diagnostics import routing_mask_diagnostics, routing_mask_metric_tensors
 from lib.pose_refinement import decode_rvc6d
 from lib.training_monitor import ModelEMA, TrainingMonitor, WeightedMetricAccumulator
 from lib.data_loading import (
@@ -243,6 +243,11 @@ parser.add_argument('--experiment', type=str, default="train", help='brief descr
 parser.add_argument('--loss_type', type=str, default="SARR", help='output namespace for the SARR training and evaluation pipeline')
 parser.add_argument('--dataset', type=str, default='tless', help='tless, lmo')
 parser.add_argument('--batch_size', type=int, default=128, help='batch size')
+parser.add_argument('--efficient_training', type=str2bool, default=False)
+parser.add_argument('--device_training_state', type=str2bool, default=False)
+parser.add_argument('--encoder_bf16', type=str2bool, default=False)
+parser.add_argument('--encoder_channels_last', type=str2bool, default=False)
+parser.add_argument('--bop_test_every', type=int, default=5)
 parser.add_argument('--workers', type=int, default=40, help='number of data loading workers')
 parser.add_argument('--persistent_workers', type=str2bool, default=False,
                     help='keep loader workers between epochs; false prevents per-worker dataset RSS growth')
@@ -331,9 +336,8 @@ parser.add_argument('--point_filter', type=str, default='mad_soft',
 parser.add_argument('--nepoch', type=int, default=40, help='maximum training epochs')
 parser.add_argument('--save_every', type=int, default=1, help='save checkpoint every N epochs')
 parser.add_argument('--test_every', type=int, default=1, help='run validation every N epochs')
-parser.add_argument('--selection_metric', type=str, default='rot_loss',
-                    choices=['rot_loss', 'add_auc'],
-                    help='test-set diagnostic used to save checkpoint_best')
+parser.add_argument('--selection_metric', default='last', choices=('last', 'rot_loss', 'add_auc'),
+                    help='use the last saved checkpoint by default')
 parser.add_argument('--resume', type=str, default='', help='checkpoint path; empty starts a clean run')
 parser.add_argument('--outf_override', type=str, default='',
                     help='override checkpoint output folder (e.g. continue a pre-rename experiment in place)')
@@ -461,6 +465,8 @@ def main():
     # initialization.  Keep the known-good fallback by default while allowing
     # cuDNN to be opted in explicitly on compatible machines.
     torch.backends.cudnn.enabled = os.environ.get('RVC6D_ENABLE_CUDNN', '0') == '1'
+    torch.backends.cudnn.benchmark = os.environ.get('RVC6D_CUDNN_AUTOTUNE', '1') == '1'
+    torch.backends.cudnn.benchmark_limit = int(os.environ.get('RVC6D_CUDNN_BENCHMARK_LIMIT', '10'))
     opt.manualSeed = opt.seed
     random.seed(opt.manualSeed)
     torch.manual_seed(opt.manualSeed)
@@ -525,32 +531,56 @@ def main():
     # mp.spawn(per_processor, nprocs=opt.gpu_number, args=(opt,))
     per_processor(0, opt)  # single-GPU worker on GPU 0
 
+def collect_training_metrics(metrics):
+    device_keys = [key for key, value in metrics.items() if torch.is_tensor(value)]
+    if device_keys:
+        packed = torch.stack([metrics[key].reshape(()) for key in device_keys])
+        metrics.update(zip(device_keys, packed.cpu().tolist()))
+    return metrics
+
 def predict(data, estimator, lossor, opt, mode='train', refine=False):
-    """Forward pass and loss computation for one batch."""
-    # Move the batch to the GPU
-    cls_ids = data['class_id'].to(opt.gpu)
-    rgb = data['rgb'].to(opt.gpu)
-    xyz = data[
-        'xyz_all' if uses_cad_condition(opt.model) else 'xyz'].to(opt.gpu)
-    raw_depth = data['depth_map'].to(opt.gpu)
+    """预测函数，处理模型的前向传播和损失计算"""
+    # 将数据移动到GPU（单卡，所以是GPU 0）
+    cad_conditioned = uses_cad_condition(opt.model)
+    efficient = opt.efficient_training and mode == 'train' and cad_conditioned
+    asynchronous = efficient and opt.pin_memory
+
+    def move(tensor):
+        return tensor.to(opt.gpu, non_blocking=asynchronous)
+
+    if opt.device_training_state:
+        low, high = torch.aminmax(data['class_id'])
+        if int(low) < 0 or int(high) >= opt.num_objects:
+            raise ValueError('Class IDs outside the T-LESS object table')
+    cls_ids = move(data['class_id'])
+    rgb = move(data['rgb'])
+    xyz = move(data['xyz_all' if cad_conditioned else 'xyz'])
     point_weight = data.get('point_weight')
+    if not efficient or point_weight is None:
+        raw_depth = move(data['depth_map'])
     point_weight = (
-        point_weight.to(opt.gpu) if point_weight is not None
+        move(point_weight) if point_weight is not None
         else (raw_depth > 0.0).to(raw_depth.dtype))
-    if uses_cad_condition(opt.model):
-        depth = data['depth_valid_mask'].to(opt.gpu)
+    if cad_conditioned:
+        depth = move(data['depth_valid_mask'])
     else:
         depth = point_weight if is_bbox_only_model(opt.model) else raw_depth
     if is_bbox_only_model(opt.model) and 'bbox_mask' not in data:
         raise KeyError('bbox-only models require data[\'bbox_mask\']; segmentation fallback is forbidden')
-    bbox_mask = data['bbox_mask'].to(opt.gpu) if 'bbox_mask' in data else data['mask'].to(opt.gpu)
-    pose_mask = data['pose_mask'].to(opt.gpu) if 'pose_mask' in data else bbox_mask
-    loss_mask = pose_mask
-    gt_r = data['target_r'].to(opt.gpu)
-    gt_t = data['target_t'].to(opt.gpu)
+    pose_mask_data = data.get('pose_mask')
+    if efficient and pose_mask_data is not None:
+        loss_mask = move(pose_mask_data)
+    else:
+        bbox_mask = move(data['bbox_mask'] if 'bbox_mask' in data else data['mask'])
+        loss_mask = move(pose_mask_data) if pose_mask_data is not None else bbox_mask
+    gt_r = move(data['target_r'])
+    gt_t = move(data['target_t'])
 
-    model_xyz_tensor = data['model_xyz'].to(opt.gpu)
-    model_xyz = model_xyz_tensor.cpu().numpy()
+    model_xyz_tensor = move(data['model_xyz'])
+    if not efficient:
+        model_xyz = model_xyz_tensor.cpu().numpy()
+    if cad_conditioned:
+        lossor.defer_training_metrics = efficient
 
     pose_forward_seconds = 0.0
     if mode == 'test':
@@ -558,7 +588,7 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
             torch.cuda.synchronize(rgb.device)
         pose_forward_start = time.perf_counter()
 
-    # Forward pass
+    # 模型前向传播
     if uses_cad_condition(opt.model):
         preds = estimator(
             rgb, xyz, depth, cls_ids, model_xyz=model_xyz_tensor,
@@ -570,7 +600,7 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
             torch.cuda.synchronize(rgb.device)
         pose_forward_seconds = time.perf_counter() - pose_forward_start
 
-    # Loss computation
+    # 计算损失
     if is_pro_model(opt.model):
         loss, loss_dict = lossor(
             preds, loss_mask, gt_r, gt_t, cls_ids,
@@ -587,41 +617,38 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
     else:
         loss, loss_dict = lossor(
             preds, loss_mask, gt_r, gt_t, cls_ids, model_xyz)
-    if (mode == 'train'
-            and hasattr(estimator, 'observe_bmc_pose_metric')):
-        pose_metric = loss_dict.get(
-            'rot_loss', loss_dict.get('SARR_loss'))
-        if pose_metric is not None:
-            estimator.observe_bmc_pose_metric(pose_metric)
-
+    scalar = torch.Tensor.detach if efficient else torch.Tensor.item
     if 'global_sarr' in preds:
-        loss_dict['sarr_norm'] = float(
-            preds['global_sarr'].detach().norm(dim=1).mean().item())
+        loss_dict['sarr_norm'] = scalar(preds['global_sarr'].detach().norm(dim=1).mean())
     if 'anchor_entropy' in preds:
-        loss_dict['anchor_entropy'] = float(
-            preds['anchor_entropy'].detach().mean().item())
+        loss_dict['anchor_entropy'] = scalar(preds['anchor_entropy'].detach().mean())
     if 'hypothesis_gate' in preds:
-        loss_dict['hypothesis_gate'] = float(
-            preds['hypothesis_gate'].detach().mean().item())
+        loss_dict['hypothesis_gate'] = scalar(preds['hypothesis_gate'].detach().mean())
     if 'low_reliability' in preds:
-        loss_dict['low_geometry_reliability'] = float(
-            preds['low_reliability'].detach().mean().item())
-        loss_dict['high_geometry_reliability'] = float(
-            preds['high_reliability'].detach().mean().item())
+        loss_dict['low_geometry_reliability'] = scalar(
+            preds['low_reliability'].detach().mean())
+        loss_dict['high_geometry_reliability'] = scalar(
+            preds['high_reliability'].detach().mean())
     if is_bbox_only_model(opt.model):
         with torch.no_grad():
-            loss_dict['point_support_ratio'] = float(
-                (point_weight > 0.0).float().mean().item())
-            loss_dict['point_weight_mean'] = float(
-                point_weight.float().mean().item())
-    if ('routing_probability' in preds
-            and 'metric_mask_visib' in data):
-        # Segmentation is diagnostic-only: this entire block is detached and
-        # runs after loss construction, so it cannot influence gradients.
+            loss_dict['point_support_ratio'] = scalar(
+                (point_weight > 0.0).float().mean())
+            loss_dict['point_weight_mean'] = scalar(point_weight.float().mean())
+    if ('routing_probability' in preds and 'metric_mask_visib' in data):
         with torch.no_grad():
-            metric_mask_visib = data['metric_mask_visib'].to(opt.gpu)
-            loss_dict.update(routing_mask_diagnostics(
-                preds['routing_probability'], metric_mask_visib))
+            diagnostic = (routing_mask_metric_tensors if efficient
+                          else routing_mask_diagnostics)
+            metric_mask_visib = move(data['metric_mask_visib'])
+            loss_dict.update(diagnostic(preds['routing_probability'], metric_mask_visib))
+
+    if efficient and not opt.device_training_state:
+        loss_dict = collect_training_metrics(loss_dict)
+
+    if (mode == 'train'
+            and hasattr(estimator, 'observe_bmc_pose_metric')):
+        pose_metric = loss_dict.get('rot_loss', loss_dict.get('SARR_loss'))
+        if pose_metric is not None:
+            estimator.observe_bmc_pose_metric(pose_metric)
 
     if mode == 'train':
         return loss, loss_dict
@@ -640,7 +667,7 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
         return loss, loss_dict
 
     if mode == 'test':
-        # Test-mode post-processing
+        # 测试模式下的后处理
         mean_xyz = data['mean_xyz'].cpu().numpy()
 
         preds['xyz'] = xyz
@@ -938,10 +965,21 @@ def per_processor(gpu, opt):
     print('init gpu:{}'.format(gpu))
     torch.cuda.set_device(gpu)
 
+    if opt.device_training_state:
+        if not opt.efficient_training:
+            raise ValueError('Device training state requires --efficient_training true')
+        from lib import sarr as sarr_lib
+        sarr_lib.SARR_KAPPA_TABLE = sarr_lib.SARR_KAPPA_TABLE.to(gpu)
     pose_net, estimator_cls = load_pose_module(opt.model)
     estimator_kwargs = {'num_class': opt.num_objects}
     estimator_kwargs.update(bmc_model_kwargs(opt))
     estimator = estimator_cls(**estimator_kwargs).to(gpu)
+    estimator.adaptive_bmc.use_device_controller = opt.device_training_state
+    estimator.encoder_bf16 = opt.encoder_bf16
+    if opt.encoder_bf16 and os.environ.get('RVC6D_ENCODER_BF16_NORM') == '1':
+        estimator.keep_encoder_bf16_norm()
+    if opt.encoder_channels_last:
+        estimator.set_encoder_layout()
     param_count = sum(parameter.numel() for parameter in estimator.parameters())
     try:
         from lib.complexity import measure_model_complexity
@@ -1140,6 +1178,8 @@ def per_processor(gpu, opt):
             print("strictly resumed checkpoint '{}' at epoch {}".format(
                 resume_path, opt.start_epoch))
 
+    if ema is not None:
+        ema.use_foreach = opt.efficient_training
     tensorboard_writer = (
         SummaryWriter(opt.log_dir, purge_step=global_step) if gpu == 0 else 0)
     monitor = TrainingMonitor(
@@ -1282,6 +1322,7 @@ def per_processor(gpu, opt):
             'refinement_center_weight': opt.refinement_center_weight,
         })
     train_loss = pose_net.get_loss(train=True, **loss_kwargs).to(gpu)
+    train_loss.reuse_loss_indices = os.environ.get('RVC6D_REUSE_LOSS_INDICES') == '1'
     test_loss = pose_net.get_loss(train=False, **loss_kwargs).to(gpu)
 
     for epoch in range(opt.start_epoch, opt.nepoch):
@@ -1303,14 +1344,16 @@ def per_processor(gpu, opt):
                 print('>>>>>>>>>>>test-set validation>>>>>>>>>>>')
                 val_metrics = test(
                     test_loader, evaluation_model, test_loss, epoch,
-                    tensorboard_writer, [], opt)
+                    tensorboard_writer, [], opt,
+                    write_csv=epoch + 1 == opt.nepoch or (
+                        opt.bop_test_every > 0 and (epoch + 1) % opt.bop_test_every == 0))
                 if scheduler is not None:
                     scheduler.step(val_metrics['rot_loss'])
                 selection_value = (
                     -float(val_metrics['add_auc'])
                     if opt.selection_metric == 'add_auc'
                     else float(val_metrics['rot_loss']))
-                improved = selection_value < best_rot_loss
+                improved = opt.selection_metric != 'last' and selection_value < best_rot_loss
                 if improved:
                     best_rot_loss = selection_value
 
@@ -1336,34 +1379,28 @@ def per_processor(gpu, opt):
                 epoch, estimator, optimizer, scheduler, ema, monitor,
                 global_step, best_rot_loss, train_metrics, val_metrics,
                 opt)
-            if epoch % opt.save_every == 0:
-                torch.save(
-                    payload,
-                    os.path.join(
-                        opt.outf, 'checkpoint_{:04d}.pth.tar'.format(epoch)))
+            stopping = monitor.should_early_stop(opt.early_stop_patience)
+            save_current = epoch % opt.save_every == 0 or epoch + 1 == opt.nepoch or stopping
+            if save_current:
+                torch.save(payload, Path(opt.outf) / f'checkpoint_{epoch:04d}.pth.tar')
             if improved:
-                torch.save(
-                    payload, os.path.join(opt.outf, 'checkpoint_best.pth.tar'))
-                if opt.object_id is not None:
-                    inference_model = payload['ema_state_dict']
-                    state_dict = (inference_model['state_dict'] if inference_model
-                                  else payload['state_dict'])
-                    output = Path(opt.outf) / f'{opt.object_id:02d}.pt'
-                    temporary = output.with_suffix('.pt.tmp')
-                    torch.save({
-                        'state_dict': state_dict,
-                        'dataset': opt.dataset,
-                        'object_id': opt.object_id,
-                        'epoch': payload['epoch'],
-                    }, temporary)
-                    temporary.replace(output)
-                selected_metric = (
-                    val_metrics[opt.selection_metric]
-                    if val_metrics is not None else float('nan'))
-                print('new best validation {}: {:.6f}'.format(
-                    opt.selection_metric, selected_metric))
+                torch.save(payload, Path(opt.outf) / 'checkpoint_best.pth.tar')
+                print(f'new best validation {opt.selection_metric}: {selection_value:.6g}')
+            selected = save_current if opt.selection_metric == 'last' else improved
+            if selected:
+                inference_model = payload['ema_state_dict']
+                state_dict = inference_model['state_dict'] if inference_model else payload['state_dict']
+                filename = 'checkpoint_selected.pt' if opt.object_id is None else f'{opt.object_id:02d}.pt'
+                output = Path(opt.outf) / filename
+                temporary = output.with_suffix('.pt.tmp')
+                torch.save({
+                    'state_dict': state_dict, 'dataset': opt.dataset,
+                    'object_id': opt.object_id, 'epoch': payload['epoch'],
+                    'selection_metric': opt.selection_metric,
+                }, temporary)
+                temporary.replace(output)
             torch.cuda.empty_cache()
-            if monitor.should_early_stop(opt.early_stop_patience):
+            if stopping:
                 print('early stopping after {} non-improving validations'.format(
                     monitor.bad_epochs))
                 break
@@ -1396,6 +1433,8 @@ def train(train_loader, estimator, lossor, optimizer, epoch,
     optimizer.zero_grad(set_to_none=True)
     accumulator = WeightedMetricAccumulator()
     grad_norm_total = 0.0
+    grad_norms = (torch.empty(len(train_loader), device=opt.gpu)
+                  if opt.efficient_training else None)
     batches = 0
     samples = 0
     start = time.time()
@@ -1421,15 +1460,22 @@ def train(train_loader, estimator, lossor, optimizer, epoch,
             ema.update(estimator)
 
         batch_size = data['rgb'].size(0)
+        if opt.device_training_state:
+            loss_dict = collect_training_metrics(loss_dict)
         accumulator.update(loss_dict, weight=batch_size)
         samples += batch_size
         batches += 1
-        grad_norm_total += float(grad_norm.detach().item())
+        if grad_norms is None:
+            grad_norm_total += float(grad_norm.detach().item())
+        else:
+            grad_norms[batch_index - 1].copy_(grad_norm.detach())
         if (batch_index == 1
                 or batch_index % opt.memory_sample_interval == 0):
             cpu_tree_pss_peak_mb = max(
                 cpu_tree_pss_peak_mb, process_tree_pss_mb())
-        log_function([loss_dict], logger, epoch, batch_index, current_lr)
+        if (batch_index == 1 or batch_index % opt.train_log_every == 0
+                or batch_index == len(train_loader)):
+            log_function([loss_dict], logger, epoch, batch_index, current_lr)
         if tensorboard_writer not in (None, 0) and global_step % 50 == 0:
             for key, value in loss_dict.items():
                 tensorboard_writer.add_scalar(
@@ -1444,6 +1490,8 @@ def train(train_loader, estimator, lossor, optimizer, epoch,
         if opt.max_train_batches > 0 and batch_index >= opt.max_train_batches:
             break
 
+    if grad_norms is not None:
+        grad_norm_total = sum(grad_norms[:batches].cpu().tolist())
     epoch_metrics = accumulator.average()
     logger.info('TRAIN ENDING: ' + ' '.join(
         '{}:{:.4f}'.format(key, value)
@@ -1465,26 +1513,37 @@ def train(train_loader, estimator, lossor, optimizer, epoch,
 
 
 def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
-         tensorboard_test_list, opt):
-    """Run internal test-split validation (ADD-AUC and rotation stats)."""
+         tensorboard_test_list, opt, refined=False, write_csv=False):
+    """Run coarse or visible-depth-refined BOP diagnostics."""
+    # 初始化测试日志记录器
     test_accumulator = WeightedMetricAccumulator()
-    result_tag = 'coarse'
+    result_tag = 'refined' if refined else 'coarse'
     logger = setup_logger(
         'test_{}_epoch{}'.format(result_tag, epoch),
         os.path.join(opt.log_dir, 'test_{}_{}_log.txt'.format(
             result_tag, epoch)))
     logger.info('total test number : {}'.format(len(test_loader)))
 
-    # Internal ADD-AUC validation; no submission CSV is produced here
-    # (use tools/evaluate_bop_detections.py for the detection-track
-    # end-to-end evaluation).
-    diameters_list = (test_loader.dataset.diameters
-                      if hasattr(test_loader.dataset, 'diameters')
-                      else None)
-    tless_add_evaluator = TLessPoseEvaluator(diameters=diameters_list)
+    # ======== 核心修改：动态获取直径和设置评估CSV输出 ========
+    # 从 dataset 实例中提取已解析好的 diameters 列表
+    diameters_list = test_loader.dataset.diameters if hasattr(test_loader.dataset, 'diameters') else None
+
+    # Only periodic validation passes write a submission-format CSV.
+    csv_suffix = '-refined' if refined else ''
+    method_name = '{}-gtbox-epoch{:03d}{}'.format(
+        opt.model.lower(), int(epoch) + 1, csv_suffix)
+    csv_output = os.path.join(
+        opt.log_dir, '{}_{}-test.csv'.format(method_name, opt.dataset))
+
+    # 初始化评估器，传入提取的直径数据以及 csv 保存路径
+    tless_add_evaluator = TLessPoseEvaluator(
+        csv_output_path=csv_output, diameters=diameters_list)
+    if opt.dataset == 'lmo':
+        tless_add_evaluator.sym_cls_ids = [6, 7]
+    # ==========================================================
     
 
-    # Switch the model to evaluation mode
+    # 设置模型为评估模式
     estimator.eval()
     with torch.no_grad():
         i = 0
@@ -1499,7 +1558,9 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
             (_, test_loss_dict, rt_list, gt_rt_list, gt_cls_list,
              model_list, instance_id_list, instance_eval_rt_list,
              rotation_errors, pose_score_list, pose_elapsed) = predict(
-                data, estimator, lossor, opt, mode='test', refine=False)
+                data, estimator, lossor, opt, mode='test', refine=refined)
+            per_proposal_time = pose_elapsed / max(
+                1, len(instance_eval_rt_list))
 
             total_gt_list += gt_rt_list
             total_cls_list += gt_cls_list
@@ -1507,13 +1568,23 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
             total_RT_list += instance_eval_rt_list
             total_rotation_errors += rotation_errors
 
-            # Internal ADD stays in the centred relative frame.
+            # 评估姿态
+            # Internal ADD stays in the centred relative frame.  CSV export
+            # receives restored absolute poses and real image identifiers.
             tless_add_evaluator.eval_pose_parallel(
                 rt_list, gt_cls_list, gt_rt_list, gt_cls_list, model_list)
+            if write_csv:
+                tless_add_evaluator.add_bop_results(
+                    instance_eval_rt_list,
+                    [test_loader.dataset.cls_to_bop[np.asarray(c).item()] for c in gt_cls_list],
+                    data['scene_id'].cpu().tolist(),
+                    data['img_id'].cpu().tolist(),
+                    pose_score_list,
+                    [per_proposal_time] * len(instance_eval_rt_list))
 
             # tless_gadd_evaluator.eval_pose_parallel(rt_list, gt_cls_list, gt_rt_list, gt_cls_list, model_list)
 
-            # Record validation losses
+            # 记录测试损失
             test_accumulator.update(
                 test_loss_dict, weight=data['rgb'].size(0))
             log_function(
@@ -1521,15 +1592,31 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
             if opt.max_eval_batches > 0 and i >= opt.max_eval_batches:
                 break
 
-        # Plot validation losses
+        # Keep the legacy coarse JSON stable; the refined BOP CSV is the
+        # additional iteration artifact requested for this diagnostic.
+        if write_csv and not refined:
+            save_pred_and_gt_json(
+                total_RT_list, total_instance_list, total_gt_list,
+                total_cls_list, opt.log_dir)
+
+        # 绘制测试损失
         l = test_accumulator.average()
 
-        # AUC over the 0.1*diameter threshold sweep.
+        # ======== 输出BOP文件并返回统计数据 ========
+        # 这一步计算 AUC 并利用刚刚传进去的 diameters 计算 0.1*diam 正确率
         add_cur_eval_info_dict = tless_add_evaluator.cal_auc()
+
+        # 将本次测试生成的字典数据写入 csv
+        if (write_csv and hasattr(tless_add_evaluator, 'bop_results')
+                and len(tless_add_evaluator.bop_results) > 0):
+             tless_add_evaluator.generate_bop_csv()
+        # ============================================
 
         # gadd_cur_eval_info_dict = tless_gadd_evaluator.cal_auc()
 
         l['add_auc'] = add_cur_eval_info_dict['auc']
+        if hasattr(opt, 'forward_gflops'):
+            l['forward_gflops'] = float(opt.forward_gflops)
         rotation_errors = np.asarray(total_rotation_errors, dtype=np.float64)
         l['rot_deg_mean'] = float(rotation_errors.mean())
         l['rot_deg_median'] = float(np.median(rotation_errors))
@@ -1538,18 +1625,18 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
             np.mean(rotation_errors < threshold) for threshold in thresholds]))
         # l['gadd_auc'] = gadd_cur_eval_info_dict['auc']
 
-    if tensorboard_writer not in (None, 0):
-        for key, value in l.items():
-            tensorboard_writer.add_scalar(
-                'bop_{}/'.format(result_tag) + key, value, epoch)
+        if tensorboard_writer not in (None, 0):
+            for key, value in l.items():
+                tensorboard_writer.add_scalar(
+                    'bop_{}/'.format(result_tag) + key, value, epoch)
 
-    # Report the validation results
-    log_tmp = 'TEST {} ENDING: '.format(result_tag.upper())
-    for key in l:
-        log_tmp = log_tmp + ' {}:{:.4f}'.format(key, l[key])
-    logger.info(log_tmp)
-    close_logger(logger)
-    return l
+        # 输出测试结果
+        log_tmp = 'TEST {} ENDING: '.format(result_tag.upper())
+        for key in l:
+            log_tmp = log_tmp + ' {}:{:.4f}'.format(key, l[key])
+        logger.info(log_tmp)
+        close_logger(logger)
+        return l
 
 def adjust_learning_rate(optimizer, epoch, iter, opt):
     """Adjust the learning rate."""

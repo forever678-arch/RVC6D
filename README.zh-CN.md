@@ -65,20 +65,40 @@ python tools/evaluate_bop_detections.py \
   --output_csv evaluation/rvc6d-mm_lmo-test.csv
 ```
 
-在 T-LESS 上评测时，换用 **tless**、**data/tless**、T-LESS 权重包及对应的检测文件和输出文件名。脚本按物体 ID 分发检测结果至已加载的逐物体权重，导出时恢复检测顺序，逐图计时起止点与 RVC6D-SM 相同。加入 **--object_id 5** 可只评测 LM-O 的 Cat。对单物体输出评分时，BOP 目标 JSON 也需要按该物体过滤。
+在 T-LESS 上评测时，换用 **tless**、**data/tless**、T-LESS 权重包及对应的检测文件和输出文件名。脚本按物体 ID 分发检测结果至已加载的逐物体权重，导出时恢复检测顺序，逐图计时起止点与 RVC6D-SM 相同。加入 **--object_id 6** 可只评测 LM-O 的 Cat。对单物体输出评分时，BOP 目标 JSON 也需要按该物体过滤。
 
-逐物体训练从共享模型初始化，按 BOP 物体 ID 筛选训练和验证样本。下面以 LM-O 的 Cat 为例微调 10 轮。
+## 训练
+
+[LM-O 训练配置](configs/lmo_training.json) 按实验服务器上的共享版和逐物体版记录整理。[原始启动参数和日志配置](configs/lmo_training_archive.json) 保留了原始记录，服务器专用路径使用占位符。
+
+| 配置 | LM-O 共享训练 | LM-O 逐物体微调 |
+| --- | ---: | ---: |
+| 训练轮数 | 40 | 10 |
+| Batch size | 192 | 192 |
+| 随机种子 | 2026 | 2026 |
+| 最大学习率 | 0.0003674234614174767 | 0.0001224744871391589 |
+| 学习率预热 | 1,000 个优化步 | 按物体设置，116–126 步 |
+| BMC 预热 | 500 步 | 100 步 |
+| 真实样本采样概率 | 5% | 5% |
+
+准备 BOP LM-O 的 **train_pbr/**、**train/** 和测试集、CAD 网格及按物体 ID 升序排列的 **classes.txt**。在支持 CUDA 和 BF16 的 Linux 环境下，从仓库根目录执行。加 **--dry-run** 可打印完整命令和环境配置。原服务器使用 48 个数据加载进程，可用 **--workers** 按机器资源调整。
 
 ```bash
-LMO_ROOT=data/lmo python train.py \
-  --dataset lmo --object_id 5 --experiment lmo-cat \
-  --warm_start checkpoints/rvc6d_lmo.pt \
-  --train_splits train_pbr train --real_sampling_ratio 0.05 \
-  --nepoch 10 --learning_rate 1.2247e-4 \
-  --outf_override experiments/lmo-cat
+python tools/train_release.py \
+  --dataset-root data/lmo --output-dir experiments/lmo-sm
+
+# Cat 的 BOP 物体 ID 为 6。
+python tools/train_release.py \
+  --dataset-root data/lmo --output-dir experiments/lmo-obj06 \
+  --object-id 6 \
+  --warm-start experiments/lmo-sm/checkpoints/checkpoint_selected.pt
 ```
 
-训练 T-LESS 时，设置 **TLESS_ROOT=data/tless**，使用 **--dataset tless**，物体 ID 取 1 至 30，初始权重改为 **checkpoints/rvc6d_tless.pt**，训练数据改为 **--train_splits train_pbr train_primesense**。训练需要 BOP CAD 网格和对应的 **classes.txt**。验证最优检查点会额外导出为 **XX.pt**，与训练检查点保存在同一目录。可把新训练的权重放入独立目录并通过 **--specialist-dir** 指定。评测可使用发布包中的 **cad_points.npy**，也可提供数据集模型文件和 **classes.txt**，由脚本在启动时采样。
+将 **--object-id** 改为 **1、5、6、8、9、10、11、12** 中对应的 ID，可训练其他逐物体模型。逐物体训练从共享模型的最后一个检查点初始化，并重新初始化优化器和 EMA 状态。
+
+公开训练脚本默认用**最后一次保存的检查点**导出推理权重。共享版导出 **checkpoint_selected.pt**，逐物体版导出 **XX.pt**，同时保留用于续训的检查点。启用 EMA 时导出对应检查点的 EMA 权重。验证指标用于诊断，已发布的榜单权重沿用原实验的检查点选择。
+
+该服务器的训练归档只覆盖 LM-O。T-LESS 仍可用 **train.py** 训练，设置 **TLESS_ROOT** 并传入 **--dataset tless --train_splits train_pbr train_primesense**。这组参数用于选择 T-LESS 数据路径，原始 T-LESS 实验的完整配置尚未从该服务器核实。
 
 ## FoundationPose 扩展版
 

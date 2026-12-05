@@ -2,6 +2,7 @@
 data/
 *.json
 !datasets/tless/tless_gp.json
+!configs/lmo_training*.json
 # run artifacts
 evaluation/
 experiments/

@@ -40,3 +40,28 @@ def routing_mask_diagnostics(routing_probability, metric_mask_visib):
         'routing_background_mean_metric': float(
             background_values.mean().item()) if background_values.numel() else 0.0,
     }
+
+
+@torch.no_grad()
+def routing_mask_metric_tensors(routing_probability, metric_mask_visib):
+    """Compute routing diagnostics without scalar readbacks or variable-size masks."""
+    prediction = routing_probability.detach().float()
+    target = F.interpolate(
+        metric_mask_visib.detach().float(), size=prediction.shape[-2:],
+        mode='nearest') > 0.5
+    predicted = prediction > 0.5
+    intersection = (predicted & target).flatten(1).sum(dim=1).float()
+    union = (predicted | target).flatten(1).sum(dim=1).float()
+    predicted_count = predicted.flatten(1).sum(dim=1).float()
+    target_count = target.flatten(1).sum(dim=1).float()
+    visible_mass = prediction.masked_fill(~target, 0.0).sum()
+    background_mass = prediction.masked_fill(target, 0.0).sum()
+    return {
+        'routing_iou_metric': (intersection / union.clamp_min(1.0)).mean(),
+        'routing_precision_metric': (
+            intersection / predicted_count.clamp_min(1.0)).mean(),
+        'routing_recall_metric': (intersection / target_count.clamp_min(1.0)).mean(),
+        'mask_visib_fraction_metric': target.float().mean(),
+        'routing_visible_mean_metric': visible_mass / target.sum().clamp_min(1),
+        'routing_background_mean_metric': background_mass / (~target).sum().clamp_min(1),
+    }

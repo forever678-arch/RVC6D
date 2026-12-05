@@ -57,18 +57,28 @@ class ModelEMA:
         for parameter in self.module.parameters():
             parameter.requires_grad_(False)
         self.updates = 0
+        self.use_foreach = False
 
     @torch.no_grad()
     def update(self, model):
         self.updates += 1
         decay = min(self.decay, (1.0 + self.updates) / (10.0 + self.updates))
         source = model.state_dict()
+        groups = {}
         for key, ema_value in self.module.state_dict().items():
             model_value = source[key].detach()
-            if ema_value.is_floating_point():
-                ema_value.mul_(decay).add_(model_value, alpha=1.0 - decay)
-            else:
+            if not ema_value.is_floating_point():
                 ema_value.copy_(model_value)
+            elif self.use_foreach:
+                target_group, source_group = groups.setdefault(
+                    (ema_value.device, ema_value.dtype), ([], []))
+                target_group.append(ema_value)
+                source_group.append(model_value)
+            else:
+                ema_value.mul_(decay).add_(model_value, alpha=1.0 - decay)
+        for targets, sources in groups.values():
+            torch._foreach_mul_(targets, decay)
+            torch._foreach_add_(targets, sources, alpha=1.0 - decay)
 
     def state_dict(self):
         return {

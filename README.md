@@ -65,20 +65,40 @@ python tools/evaluate_bop_detections.py \
   --output_csv evaluation/rvc6d-mm_lmo-test.csv
 ```
 
-For T-LESS, use **tless**, **data/tless**, the T-LESS bundle, and the corresponding detections and output filename. The evaluator dispatches each detection to its object's resident model, preserves detection order in the export, and uses the same per-image timing boundaries as RVC6D-SM. Add **--object_id 5** to evaluate only LM-O Cat. When scoring a single-object export, filter the BOP target JSON to that object as well.
+For T-LESS, use **tless**, **data/tless**, the T-LESS bundle, and the corresponding detections and output filename. The evaluator dispatches each detection to its object's resident model, preserves detection order in the export, and uses the same per-image timing boundaries as RVC6D-SM. Add **--object_id 6** to evaluate only LM-O Cat. When scoring a single-object export, filter the BOP target JSON to that object as well.
 
-To train a specialist, initialize it from the shared model and filter training and validation by BOP object ID. This example fine-tunes LM-O Cat for 10 epochs.
+## Training
+
+The [LM-O training configuration](configs/lmo_training.json) reproduces the recorded shared and per-object training settings from the experiment server. The [archived launch arguments and logged options](configs/lmo_training_archive.json) preserve the original records with machine-specific paths replaced by placeholders.
+
+| Setting | LM-O shared training | LM-O per-object fine-tuning |
+| --- | ---: | ---: |
+| Epochs | 40 | 10 |
+| Batch size | 192 | 192 |
+| Seed | 2026 | 2026 |
+| Peak learning rate | 0.0003674234614174767 | 0.0001224744871391589 |
+| Learning-rate warm-up | 1,000 optimizer steps | 116–126 optimizer steps, depending on the object |
+| BMC warm-up | 500 steps | 100 steps |
+| Real-data sampling probability | 5% | 5% |
+
+Prepare the BOP LM-O training splits **train_pbr/** and **train/**, the test split, CAD meshes and **classes.txt** in ascending BOP object order. Run from the repository root on Linux with CUDA and BF16 support. Use **--dry-run** to print the full command and environment settings without starting training. The server used 48 loader workers. Use **--workers** to adjust this for your machine.
 
 ```bash
-LMO_ROOT=data/lmo python train.py \
-  --dataset lmo --object_id 5 --experiment lmo-cat \
-  --warm_start checkpoints/rvc6d_lmo.pt \
-  --train_splits train_pbr train --real_sampling_ratio 0.05 \
-  --nepoch 10 --learning_rate 1.2247e-4 \
-  --outf_override experiments/lmo-cat
+python tools/train_release.py \
+  --dataset-root data/lmo --output-dir experiments/lmo-sm
+
+# Example: Cat is BOP object 6.
+python tools/train_release.py \
+  --dataset-root data/lmo --output-dir experiments/lmo-obj06 \
+  --object-id 6 \
+  --warm-start experiments/lmo-sm/checkpoints/checkpoint_selected.pt
 ```
 
-For T-LESS, set **TLESS_ROOT=data/tless**, use **--dataset tless**, pass an object ID from 1 to 30, initialize with **checkpoints/rvc6d_tless.pt**, and use **--train_splits train_pbr train_primesense**. Training requires the BOP CAD meshes and the corresponding **classes.txt**. The best validation checkpoint is exported as **XX.pt** alongside the training checkpoint. Place newly trained specialists in a separate directory and point **--specialist-dir** at it. You can use the matching released **cad_points.npy** or provide the dataset meshes and **classes.txt** for runtime CAD sampling.
+Use **--object-id** with one of **1, 5, 6, 8, 9, 10, 11, 12** to repeat the fine-tuning for other objects. Jobs use the shared model's final checkpoint as initialization and start with fresh optimizer and EMA state.
+
+The default inference export uses the **last saved checkpoint**. Shared training writes **checkpoint_selected.pt**, and per-object training writes **XX.pt**, alongside resumable checkpoints. When EMA is enabled, the inference export uses the selected checkpoint's EMA weights. Validation metrics are logged for diagnostics. The already published benchmark weights retain their original checkpoint selection.
+
+The archived server configuration covers LM-O. T-LESS can be trained through **train.py** by setting **TLESS_ROOT** and passing **--dataset tless --train_splits train_pbr train_primesense**. Those options select the T-LESS data path and do not specify an archived T-LESS experiment.
 
 ## FoundationPose extensions
 
