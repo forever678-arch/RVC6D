@@ -2,6 +2,7 @@
 # -*- encoding: utf-8 -*-
 import argparse
 import os
+from pathlib import Path
 import importlib
 # Single GPU only (GPU 0); multi-GPU paths are kept commented out
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # single-GPU setup
@@ -346,6 +347,8 @@ parser.add_argument('--start_epoch', type=int, default=0, help='which epoch to s
 
 
 
+parser.add_argument('--object_id', type=int, default=None,
+                    help='train and validate one object, specified by its BOP object ID')
 parser.add_argument('--seed', type=int, default=2026, help='reproducible random seed')
 parser.add_argument('--use_ema', type=str2bool, default=True,
                     help='validate and save an exponential moving average model')
@@ -847,7 +850,7 @@ def _build_mixed_sampler(train_datasets, training_indices, real_sampling_ratio,
 
     real_sources = [
         index for index, dataset in enumerate(train_datasets)
-        if dataset.train_split == 'train_primesense']
+        if dataset.train_split in ('train_primesense', 'train')]
     other_sources = [
         index for index in range(len(train_datasets)) if index not in real_sources]
     if real_sources and other_sources:
@@ -1153,6 +1156,21 @@ def per_processor(gpu, opt):
         'test', opt.num_points, opt.dataset_root, False, opt.noise_trans,
         augmentation=False, point_filter=opt.point_filter,
         dataset=opt.dataset)
+    def select_object(dataset):
+        if opt.object_id is None:
+            return
+        if opt.object_id not in dataset.cls_to_bop[1:]:
+            raise ValueError(f'Object {opt.object_id} is outside {opt.dataset}')
+        slot = dataset.cls_to_bop.index(opt.object_id)
+        dataset.data_list = [
+            sample for sample in dataset.data_list
+            if int(sample['gt_info']['obj_id']) == slot
+        ]
+        dataset.length = len(dataset.data_list)
+        if not dataset.length:
+            raise ValueError(f'Object {opt.object_id} has no samples in {dataset.train_split}')
+
+    select_object(test_set)
     test_loader = torch.utils.data.DataLoader(
         test_set, batch_size=opt.batch_size, shuffle=False, **loader_kwargs)
 
@@ -1167,6 +1185,8 @@ def per_processor(gpu, opt):
             point_filter=opt.point_filter, dataset=opt.dataset,
             **pro_dataset_kwargs(opt))
         for train_split in opt.train_splits]
+    for train_dataset in train_datasets:
+        select_object(train_dataset)
     dataset = (train_datasets[0] if len(train_datasets) == 1
                else ConcatDataset(train_datasets))
     print('training splits: {}'.format(', '.join(
@@ -1324,6 +1344,19 @@ def per_processor(gpu, opt):
             if improved:
                 torch.save(
                     payload, os.path.join(opt.outf, 'checkpoint_best.pth.tar'))
+                if opt.object_id is not None:
+                    inference_model = payload['ema_state_dict']
+                    state_dict = (inference_model['state_dict'] if inference_model
+                                  else payload['state_dict'])
+                    output = Path(opt.outf) / f'{opt.object_id:02d}.pt'
+                    temporary = output.with_suffix('.pt.tmp')
+                    torch.save({
+                        'state_dict': state_dict,
+                        'dataset': opt.dataset,
+                        'object_id': opt.object_id,
+                        'epoch': payload['epoch'],
+                    }, temporary)
+                    temporary.replace(output)
                 selected_metric = (
                     val_metrics[opt.selection_metric]
                     if val_metrics is not None else float('nan'))

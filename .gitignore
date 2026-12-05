@@ -15,3 +15,6 @@ __pycache__/
 
 # Native preprocessing build outputs
 *.so
+
+# Locally extracted specialist archives
+checkpoints/rvc6d_*_mm/

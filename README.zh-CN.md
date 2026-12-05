@@ -52,6 +52,34 @@ python tools/evaluate_bop_detections.py \
 
 JSON 报告记录各图的阶段耗时和汇总统计。**loaded_rgbd_to_pose_s** 表示给定检测框的位姿耗时。**image_time_s** 在此基础上加入检测文件中已有的时间记录。脚本直接读取检测结果，CSV 默认记录加上检测时间的耗时。传入 **--csv-time-mode pose_only** 可在 CSV 中记录完整位姿流程的耗时。**--max_images 8** 可用于快速检查。使用自备权重且没有匹配缓存时，可传入 **--no-object-cache**，并提供 CAD 网格和按 BOP 物体顺序排列的 **classes.txt**。此模式在启动时采样 CAD 点。
 
+## 逐物体模型（RVC6D-MM）
+
+下载 [LM-O 逐物体权重包](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_lmo_mm.tar.gz)（8 份权重）或 [T-LESS 逐物体权重包](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_tless_mm.tar.gz)（30 份权重），并解压到 **checkpoints/**。每份 **XX.pt** 按两位 BOP 物体 ID 命名。压缩包还包含逐物体评测使用的 CAD 采样点表和权重校验值。
+
+```bash
+tar -xzf rvc6d_lmo_mm.tar.gz -C checkpoints
+python tools/evaluate_bop_detections.py \
+  --dataset lmo --dataset_root data/lmo \
+  --specialist-dir checkpoints/rvc6d_lmo_mm \
+  --detections data/detections/lmo.json \
+  --output_csv evaluation/rvc6d-mm_lmo-test.csv
+```
+
+在 T-LESS 上评测时，换用 **tless**、**data/tless**、T-LESS 权重包及对应的检测文件和输出文件名。脚本按物体 ID 分发检测结果至已加载的逐物体权重，导出时恢复检测顺序，逐图计时起止点与 RVC6D-SM 相同。加入 **--object_id 5** 可只评测 LM-O 的 Cat。对单物体输出评分时，BOP 目标 JSON 也需要按该物体过滤。
+
+逐物体训练从共享模型初始化，按 BOP 物体 ID 筛选训练和验证样本。下面以 LM-O 的 Cat 为例微调 10 轮。
+
+```bash
+LMO_ROOT=data/lmo python train.py \
+  --dataset lmo --object_id 5 --experiment lmo-cat \
+  --warm_start checkpoints/rvc6d_lmo.pt \
+  --train_splits train_pbr train --real_sampling_ratio 0.05 \
+  --nepoch 10 --learning_rate 1.2247e-4 \
+  --outf_override experiments/lmo-cat
+```
+
+训练 T-LESS 时，设置 **TLESS_ROOT=data/tless**，使用 **--dataset tless**，物体 ID 取 1 至 30，初始权重改为 **checkpoints/rvc6d_tless.pt**，训练数据改为 **--train_splits train_pbr train_primesense**。训练需要 BOP CAD 网格和对应的 **classes.txt**。验证最优检查点会额外导出为 **XX.pt**，与训练检查点保存在同一目录。可把新训练的权重放入独立目录并通过 **--specialist-dir** 指定。评测可使用发布包中的 **cad_points.npy**，也可提供数据集模型文件和 **classes.txt**，由脚本在启动时采样。
+
 ## 参考结果
 
 按 PyTorch profiler 的统计口径，修订后的 RVC6D-SM 约有 **2.45 M 参数**，每个 **128 × 128** 物体裁剪的计算量约为 **4.05 GFLOPs**。下表来自 RTX 5090 上使用 BOP23 默认检测框的同机对比实验。公开评测脚本沿用这一计时与评测口径。

@@ -52,6 +52,34 @@ Both commands use the same per-image protocol. The default path uploads native u
 
 The JSON report stores per-image stages and summary statistics. **loaded_rgbd_to_pose_s** is the latency given detections. **image_time_s** adds the detection time recorded in the input file whenever provided. The protocol does not run the detector. The CSV uses this detection-inclusive time by default. Pass **--csv-time-mode pose_only** to export the full pose-pipeline time. **--max_images 8** enables a smoke run. Use **--no-object-cache** for independent checkpoints and provide CAD meshes and **classes.txt** in BOP object order. This mode samples CAD points at startup.
 
+## Per-object models (RVC6D-MM)
+
+Download the [LM-O specialist bundle](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_lmo_mm.tar.gz) (8 weights) or the [T-LESS specialist bundle](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_tless_mm.tar.gz) (30 weights) and extract the bundle to **checkpoints/**. Each **XX.pt** is indexed by its two-digit BOP object ID. The archives include the CAD sample table used by the specialist evaluator and checksums for the weight files.
+
+```bash
+tar -xzf rvc6d_lmo_mm.tar.gz -C checkpoints
+python tools/evaluate_bop_detections.py \
+  --dataset lmo --dataset_root data/lmo \
+  --specialist-dir checkpoints/rvc6d_lmo_mm \
+  --detections data/detections/lmo.json \
+  --output_csv evaluation/rvc6d-mm_lmo-test.csv
+```
+
+For T-LESS, use **tless**, **data/tless**, the T-LESS bundle, and the corresponding detections and output filename. The evaluator dispatches each detection to its object's resident model, preserves detection order in the export, and uses the same per-image timing boundaries as RVC6D-SM. Add **--object_id 5** to evaluate only LM-O Cat. When scoring a single-object export, filter the BOP target JSON to that object as well.
+
+To train a specialist, initialize it from the shared model and filter training and validation by BOP object ID. This example fine-tunes LM-O Cat for 10 epochs.
+
+```bash
+LMO_ROOT=data/lmo python train.py \
+  --dataset lmo --object_id 5 --experiment lmo-cat \
+  --warm_start checkpoints/rvc6d_lmo.pt \
+  --train_splits train_pbr train --real_sampling_ratio 0.05 \
+  --nepoch 10 --learning_rate 1.2247e-4 \
+  --outf_override experiments/lmo-cat
+```
+
+For T-LESS, set **TLESS_ROOT=data/tless**, use **--dataset tless**, pass an object ID from 1 to 30, initialize with **checkpoints/rvc6d_tless.pt**, and use **--train_splits train_pbr train_primesense**. Training requires the BOP CAD meshes and the corresponding **classes.txt**. The best validation checkpoint is exported as **XX.pt** alongside the training checkpoint. Place newly trained specialists in a separate directory and point **--specialist-dir** at it. You can use the matching released **cad_points.npy** or provide the dataset meshes and **classes.txt** for runtime CAD sampling.
+
 ## Reference results
 
 The revised RVC6D-SM model has approximately **2.45 M parameters** and **4.05 GFLOPs per 128 × 128 object crop** under the PyTorch profiler convention. These reference figures are from the RTX 5090 comparison runs using BOP23 default detections. The included evaluator can reproduce the protocol on a new installation.

@@ -50,6 +50,9 @@ def split_argv():
                              '<dataset_root>/test_targets_bop19.json')
     parser.add_argument('--method', default='rvc6d',
                         help='submission method id (no underscores)')
+    parser.add_argument('--object_id', type=int, help='evaluate one BOP object ID')
+    parser.add_argument('--specialist-dir', type=Path,
+                        help='directory with one XX.pt checkpoint per BOP object ID')
     parser.add_argument('--object-cache', type=Path,
                         help='checkpoint-specific token/anchor table; defaults to the bundled cache')
     parser.add_argument('--preprocess', choices=('cuda-u16', 'reference'), default='cuda-u16')
@@ -71,9 +74,12 @@ def split_argv():
     mine = parser.parse_args()
     if not mine.dataset_root:
         mine.dataset_root = DATASET_DEFAULT_ROOT[mine.dataset]
-    if mine.checkpoint is None:
+    if mine.specialist_dir is not None and (mine.checkpoint or mine.object_cache):
+        parser.error('--specialist-dir cannot be combined with --checkpoint or --object-cache')
+    if mine.checkpoint is None and mine.specialist_dir is None:
         mine.checkpoint = PROJECT_ROOT / 'checkpoints' / f'rvc6d_{mine.dataset}.pt'
-    mine.checkpoint = str(mine.checkpoint)
+    if mine.checkpoint is not None:
+        mine.checkpoint = str(mine.checkpoint)
     return mine
 
 
@@ -515,7 +521,7 @@ def load_object_cache(model, path, checkpoint_path, dataset_name, object_ids, de
 
 def main():
     args = split_argv()
-    if args.verify and not args.no_object_cache:
+    if args.verify and args.specialist_dir is None and not args.no_object_cache:
         raise ValueError('--verify requires --no-object-cache to compare CAD-sampled batches')
     torch.set_num_threads(1)
     import cv2
@@ -552,6 +558,11 @@ def main():
     targets_path = args.targets or os.path.join(
         args.dataset_root, 'test_targets_bop19.json')
     targets = _read_json(targets_path)
+    if args.object_id is not None:
+        targets = [target for target in targets if int(target['obj_id']) == args.object_id]
+        if not targets:
+            raise ValueError(f'No BOP19 targets for object {args.object_id}')
+
 
     proposals, coverage = load_detections(
         args.detections, targets, proposal_factor=args.proposal_factor)
@@ -565,17 +576,45 @@ def main():
     if not proposals:
         raise RuntimeError('no detector proposals overlap BOP targets')
 
-    cached = not args.no_object_cache
+    specialist = args.specialist_dir is not None
+    offline_points = args.specialist_dir / 'cad_points.npy' if specialist else None
+    has_offline_points = offline_points is not None and offline_points.is_file()
+    cached = not specialist and not args.no_object_cache
     dataset = DetectionBopDataset(
         num_points, args.dataset_root, proposals, dataset=args.dataset,
-        load_cad_templates=not cached)
+        load_cad_templates=not cached and not has_offline_points)
+    if has_offline_points:
+        points = np.load(offline_points, allow_pickle=False)
+        if (points.shape != (num_objects, num_points, 3)
+                or points.dtype != np.float32 or not np.isfinite(points).all()):
+            raise ValueError(f'Invalid CAD point table: {offline_points}')
+        dataset.cld = list(points)
+        dataset.load_cad_templates = True
     if not (Path(dataset.root) / dataset.model_dir / 'models_info.json').is_file():
         raise FileNotFoundError('BOP models_info.json is required for metric translation restoration')
     if not cached and len(dataset.cld) != num_objects:
         raise ValueError('CAD templates are missing. Set classes.txt to the BOP object order and add the matching meshes.')
-    estimator = RVC6D(num_class=num_objects).to(device).eval()
-    checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
-    estimator.load_state_dict(_unwrap_state(checkpoint), strict=True)
+    def load_model(path, obj_id=None):
+        checkpoint = torch.load(path, map_location='cpu', weights_only=True)
+        if obj_id is not None and (
+            checkpoint.get('object_id', obj_id) != obj_id
+            or checkpoint.get('dataset', args.dataset) != args.dataset
+        ):
+            raise ValueError(f'Specialist metadata does not match {args.dataset} object {obj_id}: {path}')
+        model = RVC6D(num_class=num_objects).eval()
+        model.load_state_dict(_unwrap_state(checkpoint), strict=True)
+        return model.to(device)
+
+    if specialist:
+        networks = {
+            slot: load_model(args.specialist_dir / f'{obj_id:02d}.pt', obj_id)
+            for slot, obj_id in enumerate(dataset.cls_to_bop[1:])
+            if args.object_id is None or obj_id == args.object_id
+        }
+        estimator = next(iter(networks.values()))
+    else:
+        estimator = load_model(args.checkpoint)
+        networks = {-1: estimator}
 
     from lib.complexity import measure_model_complexity
     complexity = measure_model_complexity(
@@ -607,9 +646,31 @@ def main():
         sorted({len(v) for _, v in image_groups})))
 
     model_cache = {}
+
+    def dispatch_plan(indices):
+        by_slot = defaultdict(list)
+        for position, index in enumerate(indices):
+            slot = int(dataset.data_list[index]['gt_info']['obj_id']) - 1 if specialist else -1
+            by_slot[slot].append(position)
+        plan = []
+        for slot, positions in by_slot.items():
+            selection = slice(positions[0], positions[-1] + 1)
+            if positions[-1] - positions[0] + 1 != len(positions):
+                selection = positions
+            plan.append(((slot, len(positions)), selection))
+        order = [pos for positions in by_slot.values() for pos in positions]
+        restore_order = None
+        if order != list(range(len(indices))):
+            restore_order = torch.tensor(np.argsort(order), device=device)
+        return plan, restore_order
+
+    plans = {key: dispatch_plan(indices) for key, indices in image_groups}
     shapes = {}
-    for _, indices in image_groups if cuda else ():
-        shapes.setdefault(len(indices), indices)
+    if cuda:
+        for key, indices in image_groups:
+            for graph_key, selection in plans[key][0]:
+                subset = indices[selection] if isinstance(selection, slice) else [indices[i] for i in selection]
+                shapes.setdefault(graph_key, subset)
 
     verify_count = max(0, int(args.verify))
     if verify_count:
@@ -635,8 +696,8 @@ def main():
 
     sarr.tless_sarr_kappa = device_kappa
 
-    def forward(data):
-        return estimator(
+    def forward(slot, data):
+        return networks[slot](
             data['rgb'], data['xyz_all'], data['depth_valid_mask'],
             data['class_id'], model_xyz=data.get('model_xyz'),
             point_weight=data['point_weight'])
@@ -645,13 +706,14 @@ def main():
     graph_errors = {}
     print('capturing CUDA graphs for {} batch size(s)'.format(len(shapes)))
     with torch.inference_mode():
-        for count, indices in sorted(shapes.items()):
+        for graph_key, indices in sorted(shapes.items()):
+            slot, count = graph_key
             raw_rgb, raw_depth, depth_scale = load_raw_image(dataset, indices)
             data = preprocess(
                 dataset, indices, raw_rgb, raw_depth, depth_scale, model_cache)
             static = {key: data[key].to(device) for key in input_keys}
             for _ in range(10):
-                decode_batch(forward(static))
+                decode_batch(forward(slot, static))
             sync()
             try:
                 graph = torch.cuda.CUDAGraph()
@@ -659,44 +721,67 @@ def main():
                 stream.wait_stream(torch.cuda.current_stream())
                 with torch.cuda.stream(stream):
                     for _ in range(3):
-                        decode_batch(forward(static))
+                        decode_batch(forward(slot, static))
                 torch.cuda.current_stream().wait_stream(stream)
                 with torch.cuda.graph(graph):
-                    output = decode_batch(forward(static))
+                    output = decode_batch(forward(slot, static))
                 graph.replay()
                 sync()
-                graphs[count] = (static, graph, output)
+                graphs[graph_key] = (static, graph, output)
                 print('graph ready: batch size {}'.format(count))
             except Exception as error:  # noqa: BLE001 - fall back to eager
-                graph_errors[count] = str(error)
+                graph_errors[graph_key] = str(error)
                 print('graph capture failed for batch size {} '
                       '({}); using eager for this size'.format(
                           count, str(error)[:120]))
 
-    if args.warmup_images > 0:
-        with torch.inference_mode():
-            for (scene_id, im_id), indices in image_groups[:args.warmup_images]:
-                raw_rgb, raw_depth, depth_scale = load_raw_image(
-                    dataset, indices)
-                data = preprocess(
-                    dataset, indices, raw_rgb, raw_depth, depth_scale,
-                    model_cache)
-                count = len(indices)
-                if count in graphs:
-                    static, graph, _ = graphs[count]
-                    for name in input_keys:
-                        static[name].copy_(data[name])
-                    graph.replay()
-                else:
-                    eager_inputs = {name: data[name].to(device) for name in input_keys}
-                    decode_batch(forward(eager_inputs))
-                sync()
-        print('completed {} unmeasured warm-up image(s)'.format(
-            args.warmup_images))
+    def run_image(key, data):
+        plan, restore_order = plans[key]
+        outputs = []
+        for graph_key, selection in plan:
+            slot, _ = graph_key
+            if isinstance(selection, slice):
+                batch = {name: data[name][selection] for name in input_keys}
+            else:
+                ids = torch.tensor(selection, dtype=torch.long)
+                gpu_ids = ids.to(device)
+                batch = {
+                    name: data[name].index_select(0, gpu_ids if data[name].is_cuda else ids)
+                    for name in input_keys
+                }
+            if graph_key in graphs:
+                static, graph, output = graphs[graph_key]
+                for name in input_keys:
+                    static[name].copy_(batch[name])
+                graph.replay()
+            else:
+                eager_inputs = {name: batch[name].to(device) for name in input_keys}
+                output = decode_batch(forward(slot, eager_inputs))
+            outputs.append(output)
+        if len(outputs) == 1:
+            return outputs[0]
+        pose = torch.cat([output[0] for output in outputs])
+        quality = torch.cat([output[1] for output in outputs])
+        if restore_order is not None:
+            pose = pose.index_select(0, restore_order)
+            quality = quality.index_select(0, restore_order)
+        return pose, quality
 
+    with torch.inference_mode():
+        for key, indices in image_groups[:max(0, args.warmup_images)]:
+            raw_rgb, raw_depth, depth_scale = load_raw_image(dataset, indices)
+            data = preprocess(dataset, indices, raw_rgb, raw_depth, depth_scale, model_cache)
+            run_image(key, data)
+            sync()
+
+    method = args.method
+    if specialist and method == 'rvc6d':
+        method = 'rvc6d-mm'
+    if args.object_id is not None:
+        method += f'-obj{args.object_id:02d}'
     default_csv = os.path.join(
         str(PROJECT_ROOT), 'evaluation',
-        '{}_{}-test.csv'.format(args.method, args.dataset))
+        '{}_{}-test.csv'.format(method, args.dataset))
     Path(args.output_csv or default_csv).parent.mkdir(parents=True, exist_ok=True)
     evaluator = TLessPoseEvaluator(
         csv_output_path=args.output_csv or default_csv,
@@ -724,16 +809,7 @@ def main():
                 sync()
             t0 = time.perf_counter()
             count = len(indices)
-            if count in graphs:
-                static, graph, output = graphs[count]
-                for name in input_keys:
-                    static[name].copy_(data[name])
-                graph.replay()
-                pose, quality = output
-            else:
-                eager_in = {name: data[name].to(device)
-                            for name in input_keys}
-                pose, quality = decode_batch(forward(eager_in))
+            pose, quality = run_image(key, data)
             pose_np = pose.cpu().numpy().copy()
             quality_np = quality.cpu().numpy().copy()
             classes_np = data['class_id'].numpy().reshape(-1)
@@ -806,6 +882,9 @@ def main():
         'dataset': args.dataset,
         'dataset_root': args.dataset_root,
         'checkpoint': args.checkpoint,
+        'specialist_dir': str(args.specialist_dir) if specialist else None,
+        'object_id': args.object_id,
+        'loaded_models': len(networks),
         'detections': args.detections,
         'targets': targets_path,
         'images': done_images,
@@ -824,14 +903,15 @@ def main():
         'image_time_s': _summary(total_seconds),
         'wall_time_s': wall,
         'csv_time_mode': args.csv_time_mode,
-        'cuda_graph_sizes': sorted(graphs),
+        'cuda_graph_sizes': sorted({count for _, count in graphs}),
+        'cuda_graph_count': len(graphs),
         'complexity': {
             'parameters_M': round(complexity['parameters_M'], 3),
             'gflops': round(complexity['gflops'], 4),
             'input_size': complexity['input_size'],
             'num_points': complexity['num_points'],
         } if complexity else None,
-        'graph_capture_fallbacks': sorted(graph_errors),
+        'graph_capture_fallbacks': sorted({count for _, count in graph_errors}),
         'verified_images': verify_count,
         'timing_note': (
             'Pose latency starts after RGB-D decoding and includes preprocessing, '
