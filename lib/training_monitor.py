@@ -1,7 +1,6 @@
 """Persistent training metrics, overfitting diagnostics, EMA, and curve plots."""
 
 import copy
-import csv
 import hashlib
 import json
 import math
@@ -105,7 +104,6 @@ class TrainingMonitor:
                  plot_curves=True):
         self.output_dir = os.path.abspath(output_dir)
         os.makedirs(self.output_dir, exist_ok=True)
-        self.csv_path = os.path.join(self.output_dir, 'metrics.csv')
         self.jsonl_path = os.path.join(self.output_dir, 'metrics.jsonl')
         self.plot_path = os.path.join(self.output_dir, 'training_curves.png')
         self.writer = tensorboard_writer
@@ -265,14 +263,6 @@ class TrainingMonitor:
             for row in self.rows:
                 handle.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + '\n')
         os.replace(json_temp, self.jsonl_path)
-
-        fieldnames = sorted({key for row in self.rows for key in row})
-        csv_temp = self.csv_path + '.tmp'
-        with open(csv_temp, 'w', newline='', encoding='utf-8') as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames)
-            writer.writeheader()
-            writer.writerows(self.rows)
-        os.replace(csv_temp, self.csv_path)
 
     def _write_tensorboard(self, row):
         if self.writer in (None, 0):

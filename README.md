@@ -133,7 +133,7 @@ python tools/train_release.py \
 
 Use **--object-id** with one of **1, 5, 6, 8, 9, 10, 11, 12** to repeat the fine-tuning for other objects. Jobs use the shared model's final checkpoint as initialization and start with fresh optimizer and EMA state.
 
-The default inference export uses the **last saved checkpoint**. Shared training writes **checkpoint_selected.pt**, and per-object training writes **XX.pt**, alongside resumable checkpoints. When EMA is enabled, the inference export uses the selected checkpoint's EMA weights. Validation metrics are logged for diagnostics. The already published benchmark weights retain their original checkpoint selection.
+The default inference export uses the **last saved checkpoint**. Shared training writes **checkpoint_selected.pt**, and per-object training writes **XX.pt**, alongside resumable checkpoints. When EMA is enabled, the inference export uses the selected checkpoint's EMA weights. Validation metrics are logged in `metrics.jsonl` and TensorBoard. Use the standalone evaluator to export BOP predictions. The already published benchmark weights retain their original checkpoint selection.
 
 Use the same launcher for T-LESS. Set **--dataset tless**, prepare **train_pbr/** and **train_primesense/**, and use BOP object IDs **1–30**. T-LESS uses the same batch size, seed, learning rates, epoch counts, PBR/real sampling, and last-checkpoint selection as LM-O. For a T-LESS specialist, the learning-rate warm-up is half an epoch rounded to optimizer steps, as in the LM-O recipe. The numerical step count follows that object's loader length.
 

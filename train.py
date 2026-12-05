@@ -40,7 +40,7 @@ from datasets.tless.dataset_all import PoseDataset as pose_dataset
 # from models import ES6D as pose_net
 # model module is selected dynamically by --model
 from lib.tless_pose_evaluator import TLessPoseEvaluator
-from lib.utils import close_logger, save_pred_and_gt_json, setup_logger
+from lib.utils import close_logger, setup_logger
 # from lib.utils import post_processing_ycb_quaternion as post_processing
 from lib.utils import post_processing_ycb_quaternion_wi_vote as post_processing
 from lib.utils import post_processing_sarr_wi_vote
@@ -247,7 +247,6 @@ parser.add_argument('--efficient_training', type=str2bool, default=False)
 parser.add_argument('--device_training_state', type=str2bool, default=False)
 parser.add_argument('--encoder_bf16', type=str2bool, default=False)
 parser.add_argument('--encoder_channels_last', type=str2bool, default=False)
-parser.add_argument('--bop_test_every', type=int, default=5)
 parser.add_argument('--workers', type=int, default=40, help='number of data loading workers')
 parser.add_argument('--persistent_workers', type=str2bool, default=False,
                     help='keep loader workers between epochs; false prevents per-worker dataset RSS growth')
@@ -383,7 +382,7 @@ parser.add_argument('--overfit_patience', type=int, default=3,
 parser.add_argument('--early_stop_patience', type=int, default=5,
                     help='stop after this many non-improving validations; 0 only warns')
 parser.add_argument('--plot_curves', type=str2bool, default=True,
-                    help='write metrics.csv/jsonl and training_curves.png every epoch')
+                    help='write training_curves.png from the metrics history')
 parser.add_argument('--max_train_batches', type=int, default=0,
                     help='debug only: stop each train epoch after N batches; 0 uses all')
 parser.add_argument('--max_eval_batches', type=int, default=0,
@@ -586,12 +585,6 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
     if cad_conditioned:
         lossor.defer_training_metrics = efficient
 
-    pose_forward_seconds = 0.0
-    if mode == 'test':
-        if rgb.device.type == 'cuda':
-            torch.cuda.synchronize(rgb.device)
-        pose_forward_start = time.perf_counter()
-
     # 模型前向传播
     if uses_cad_condition(opt.model):
         preds = estimator(
@@ -599,11 +592,6 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
             point_weight=point_weight)
     else:
         preds = estimator(rgb, xyz, depth, cls_ids)
-    if mode == 'test':
-        if rgb.device.type == 'cuda':
-            torch.cuda.synchronize(rgb.device)
-        pose_forward_seconds = time.perf_counter() - pose_forward_start
-
     # 计算损失
     if is_pro_model(opt.model):
         loss, loss_dict = lossor(
@@ -672,22 +660,16 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
 
     if mode == 'test':
         # 测试模式下的后处理
-        mean_xyz = data['mean_xyz'].cpu().numpy()
-
         preds['xyz'] = xyz
         preds['bbox_mask'] = bbox_mask
         preds['pose_mask'] = loss_mask
 
-        if rgb.device.type == 'cuda':
-            torch.cuda.synchronize(rgb.device)
-        pose_decode_start = time.perf_counter()
         refinement_info = None
-        pose_quality = None
         if refine:
             if not uses_cad_condition(opt.model):
                 raise ValueError(
                     'iterative BOP refinement requires CAD-conditioned RVC6D')
-            res_T, pose_quality, refinement_info = decode_rvc6d(
+            res_T, _, refinement_info = decode_rvc6d(
                 preds, model_xyz=model_xyz_tensor, observed_xyz=xyz,
                 valid_mask=depth,
                 point_weight=point_weight,
@@ -717,7 +699,7 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
         elif is_pro_model(opt.model):
             # Pro candidate selection uses one cheap vectorized visible-depth
             # score in this same pass; no second validation inference is run.
-            res_T, pose_quality, refinement_info = decode_rvc6d(
+            res_T, _, refinement_info = decode_rvc6d(
                 preds, model_xyz=model_xyz_tensor, observed_xyz=xyz,
                 valid_mask=depth, point_weight=point_weight,
                 crop_intrinsics=(
@@ -738,24 +720,12 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
         elif uses_cad_condition(opt.model):
             # This preserves the existing coarse pose decoder while exposing
             # the proposal-level network quality used as the BOP score.
-            res_T, pose_quality, _ = decode_rvc6d(
+            res_T, _, _ = decode_rvc6d(
                 preds, refine=False)
         elif is_sarr_model(opt.model):
             res_T = post_processing_sarr_wi_vote(preds, opt.sym_list)
         else:
             res_T = post_processing(preds, opt.sym_list)
-        if pose_quality is None:
-            dense_quality = preds['pred_s'].detach().flatten(1)
-            pose_quality = torch.stack([
-                torch.topk(
-                    values, min(32, values.numel()), largest=True
-                ).values.mean()
-                for values in dense_quality
-            ]).clamp(1e-6, 1.0)
-        if rgb.device.type == 'cuda':
-            torch.cuda.synchronize(rgb.device)
-        pose_elapsed_seconds = (
-            pose_forward_seconds + time.perf_counter() - pose_decode_start)
         bs, _, _ = res_T.size()
         rotation_errors = canonical_rotation_error_degrees(
             res_T[:, :, :3], gt_r.view(bs, 3, 3), cls_ids.view(bs))
@@ -765,45 +735,19 @@ def predict(data, estimator, lossor, opt, mode='train', refine=False):
         tar_T = tar_T.cpu().numpy()
 
         gt_cls = data['class_id'].cpu().numpy().astype(np.int32)
-        instance_id = data['instance_id'].cpu().numpy().astype(np.int32)
-
-        rt_list = []
-        gt_rt_list = []
-        gt_cls_list = []
-        model_list = []
-        instance_eval_rt_list = []
-        instance_id_list = []
-        pose_score_list = []
-
-        pred = res_T.copy()
-        pose_quality = pose_quality.detach().cpu().numpy()
-
+        rt_list, gt_rt_list, gt_cls_list, model_list = [], [], [], []
         for i in range(bs):
             scale = opt.obj_radius[int(gt_cls[i][0])]
-            # instance_mean_xyz = mean_xyz[i][0, 0, :]
-            instance_mean_xyz = mean_xyz[i]
-
-            pred[i, :, 3] *= scale
-            pred[i, :, 3] += instance_mean_xyz
-
             res_T[i, :, 3] *= scale
             tar_T[i, :, 3] *= scale
             model_xyz[i] *= scale
-
-
-
-            instance_id_list.append([instance_id[i]])
             rt_list.append(res_T[i])
             gt_rt_list.append(tar_T[i])
             gt_cls_list.append(gt_cls[i] + 1)
             model_list.append(model_xyz[i])
-            instance_eval_rt_list.append(pred[i])
-            pose_score_list.append(float(pose_quality[i]))
 
         return (loss, loss_dict, rt_list, gt_rt_list, gt_cls_list,
-                model_list, instance_id_list, instance_eval_rt_list,
-                rotation_errors.cpu().tolist(), pose_score_list,
-                pose_elapsed_seconds)
+                model_list, rotation_errors.cpu().tolist())
 
 def _stratified_probe_indices(dataset, requested_size, seed):
     """Select a deterministic, approximately class-balanced training probe."""
@@ -1351,9 +1295,7 @@ def per_processor(gpu, opt):
                 print('>>>>>>>>>>>test-set validation>>>>>>>>>>>')
                 val_metrics = test(
                     test_loader, evaluation_model, test_loss, epoch,
-                    tensorboard_writer, [], opt,
-                    write_csv=epoch + 1 == opt.nepoch or (
-                        opt.bop_test_every > 0 and (epoch + 1) % opt.bop_test_every == 0))
+                    tensorboard_writer, [], opt)
                 if scheduler is not None:
                     scheduler.step(val_metrics['rot_loss'])
                 selection_value = (
@@ -1520,7 +1462,7 @@ def train(train_loader, estimator, lossor, optimizer, epoch,
 
 
 def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
-         tensorboard_test_list, opt, refined=False, write_csv=False):
+         tensorboard_test_list, opt, refined=False):
     """Run coarse or visible-depth-refined BOP diagnostics."""
     # 初始化测试日志记录器
     test_accumulator = WeightedMetricAccumulator()
@@ -1531,20 +1473,7 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
             result_tag, epoch)))
     logger.info('total test number : {}'.format(len(test_loader)))
 
-    # ======== 核心修改：动态获取直径和设置评估CSV输出 ========
-    # 从 dataset 实例中提取已解析好的 diameters 列表
-    diameters_list = test_loader.dataset.diameters if hasattr(test_loader.dataset, 'diameters') else None
-
-    # Only periodic validation passes write a submission-format CSV.
-    csv_suffix = '-refined' if refined else ''
-    method_name = '{}-gtbox-epoch{:03d}{}'.format(
-        opt.model.lower(), int(epoch) + 1, csv_suffix)
-    csv_output = os.path.join(
-        opt.log_dir, '{}_{}-test.csv'.format(method_name, opt.dataset))
-
-    # 初始化评估器，传入提取的直径数据以及 csv 保存路径
-    tless_add_evaluator = TLessPoseEvaluator(
-        csv_output_path=csv_output, diameters=diameters_list)
+    tless_add_evaluator = TLessPoseEvaluator(diameters=test_loader.dataset.diameters)
     if opt.dataset == 'lmo':
         tless_add_evaluator.sym_cls_ids = [6, 7]
     # ==========================================================
@@ -1554,42 +1483,16 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
     estimator.eval()
     with torch.no_grad():
         i = 0
-        total_gt_list = []
-        total_cls_list = []
-        total_instance_list = []
-        total_RT_list = []
         total_rotation_errors = []
 
         for data in test_loader:
             i += 1
             (_, test_loss_dict, rt_list, gt_rt_list, gt_cls_list,
-             model_list, instance_id_list, instance_eval_rt_list,
-             rotation_errors, pose_score_list, pose_elapsed) = predict(
+             model_list, rotation_errors) = predict(
                 data, estimator, lossor, opt, mode='test', refine=refined)
-            per_proposal_time = pose_elapsed / max(
-                1, len(instance_eval_rt_list))
-
-            total_gt_list += gt_rt_list
-            total_cls_list += gt_cls_list
-            total_instance_list += instance_id_list
-            total_RT_list += instance_eval_rt_list
             total_rotation_errors += rotation_errors
-
-            # 评估姿态
-            # Internal ADD stays in the centred relative frame.  CSV export
-            # receives restored absolute poses and real image identifiers.
             tless_add_evaluator.eval_pose_parallel(
                 rt_list, gt_cls_list, gt_rt_list, gt_cls_list, model_list)
-            if write_csv:
-                tless_add_evaluator.add_bop_results(
-                    instance_eval_rt_list,
-                    [test_loader.dataset.cls_to_bop[np.asarray(c).item()] for c in gt_cls_list],
-                    data['scene_id'].cpu().tolist(),
-                    data['img_id'].cpu().tolist(),
-                    pose_score_list,
-                    [per_proposal_time] * len(instance_eval_rt_list))
-
-            # tless_gadd_evaluator.eval_pose_parallel(rt_list, gt_cls_list, gt_rt_list, gt_cls_list, model_list)
 
             # 记录测试损失
             test_accumulator.update(
@@ -1599,28 +1502,8 @@ def test(test_loader, estimator, lossor, epoch, tensorboard_writer,
             if opt.max_eval_batches > 0 and i >= opt.max_eval_batches:
                 break
 
-        # Keep the legacy coarse JSON stable; the refined BOP CSV is the
-        # additional iteration artifact requested for this diagnostic.
-        if write_csv and not refined:
-            save_pred_and_gt_json(
-                total_RT_list, total_instance_list, total_gt_list,
-                total_cls_list, opt.log_dir)
-
-        # 绘制测试损失
         l = test_accumulator.average()
-
-        # ======== 输出BOP文件并返回统计数据 ========
-        # 这一步计算 AUC 并利用刚刚传进去的 diameters 计算 0.1*diam 正确率
         add_cur_eval_info_dict = tless_add_evaluator.cal_auc()
-
-        # 将本次测试生成的字典数据写入 csv
-        if (write_csv and hasattr(tless_add_evaluator, 'bop_results')
-                and len(tless_add_evaluator.bop_results) > 0):
-             tless_add_evaluator.generate_bop_csv()
-        # ============================================
-
-        # gadd_cur_eval_info_dict = tless_gadd_evaluator.cal_auc()
-
         l['add_auc'] = add_cur_eval_info_dict['auc']
         if hasattr(opt, 'forward_gflops'):
             l['forward_gflops'] = float(opt.forward_gflops)

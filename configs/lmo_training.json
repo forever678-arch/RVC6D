@@ -39,7 +39,6 @@
     "bop_refine_iterations": 4,
     "bop_refine_occlusion_margin": 0.06,
     "bop_refine_points": 384,
-    "bop_test_every": 5,
     "center_weight": 0.5,
     "class_balance_power": 0.15,
     "correspondence_weight": 0.16,
