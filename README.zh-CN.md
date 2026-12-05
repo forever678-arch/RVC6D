@@ -26,9 +26,46 @@ bash tools/build_preprocess.sh
 
 原生扩展在本地编译。默认 CUDA 预处理依赖 Linux CUDA 版 PyTorch 提供的 Triton。使用参考预处理路径时可传入 **--preprocess reference**，此路径无需编译原生扩展。可用 **--device cpu --preprocess reference --max_images 8** 在 CPU 上检查流程。
 
-## BOP19 评测与计时
+## 数据准备
 
-下载各数据集对齐的 RGB-D 测试集、模型元数据和官方 **test_targets_bop19.json**。数据集根目录下，LM-O 使用 **test/**，T-LESS 使用 **test_primesense/**。将 **models_info.json** 放在 **models_eval/** 或 **model_eval/** 中。从 [BOP23 默认检测文件](https://huggingface.co/datasets/bop-benchmark/bop_extra/tree/main/default_detections/classic_bop23_model_based_seen/gdrnppdet-pbrreal) 下载与各数据集对应的 **GDRNPPDet-PBRReal** JSON。
+从 BOP 官方仓库下载数据，将解压内容分别放入 `data/lmo/` 和 `data/tless/`。下表的目录名与后续评测、训练命令一致。
+
+| 内容 | LM-O | T-LESS |
+| --- | --- | --- |
+| 基础包（含 BOP19 目标元数据） | `lmo_base.zip` | `tless_base.zip` |
+| CAD 网格与模型元数据 | `lmo_models.zip` | `tless_models.zip` |
+| BOP19 RGB-D 测试图像 | `lmo_test_bop19.zip` → `test/` | `tless_test_primesense_bop19.zip` → `test_primesense/` |
+| PBR 合成训练图像 | `lm_train_pbr.zip` → `train_pbr/` | `tless_train_pbr.zip` → `train_pbr/` |
+| 真实训练图像 | `lmo_train.zip` → `train/` | `tless_train_primesense.zip` → `train_primesense/` |
+
+官方下载：[LM-O](https://huggingface.co/datasets/bop-benchmark/lmo/tree/main)、[LM（LM-O 的 PBR 数据来源）](https://huggingface.co/datasets/bop-benchmark/lm/tree/main) 和 [T-LESS](https://huggingface.co/datasets/bop-benchmark/tless/tree/main)。
+
+```text
+data/
+├── lmo/
+│   ├── test/
+│   ├── train_pbr/
+│   ├── train/
+│   ├── models_eval/
+│   ├── test_targets_bop19.json
+│   └── classes.txt
+├── tless/
+│   ├── test_primesense/
+│   ├── train_pbr/
+│   ├── train_primesense/
+│   ├── models_eval/
+│   ├── test_targets_bop19.json
+│   └── classes.txt
+└── detections/
+    ├── lmo.json
+    └── tless.json
+```
+
+- **评测。** 每个测试场景保留 `rgb/`、`depth/` 和 `scene_camera.json`。将 `test_targets_bop19.json` 放在数据集根目录，将 `models_info.json` 放在 `models_eval/` 或 `model_eval/` 中。从 [BOP23 默认检测文件](https://huggingface.co/datasets/bop-benchmark/bop_extra/tree/main/default_detections/classic_bop23_model_based_seen/gdrnppdet-pbrreal) 下载相应数据集的 **GDRNPPDet-PBRReal** JSON，分别保存为 `data/detections/lmo.json` 和 `data/detections/tless.json`。共享版默认读取已发布的对象缓存，逐物体版发布包中已包含对应的 CAD 采样点表。
+- **训练。** 解压两个训练切分，保留训练和验证场景中的 `scene_gt.json`、`scene_gt_info.json` 和 `scene_camera.json`。将 `obj_XXXXXX.ply` 与 `models_info.json` 放在同一目录。在各数据集根目录创建 `classes.txt`，每行一个按升序排列的 BOP 物体 ID。LM-O 使用 **1、5、6、8、9、10、11、12**，T-LESS 使用 **1–30**。使用 `--no-object-cache` 推理时也需要网格和该列表。
+- **FoundationPose。** LM-O 的原始 BOP 网格放在 `models/`，T-LESS 的放在 `models_cad/`，也可通过 `--models-dir` 指定。细化网络的权重准备见 [FoundationPose 扩展版](#foundationpose-扩展版)。
+
+## BOP19 评测与计时
 
 ```bash
 # LM-O

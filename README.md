@@ -26,9 +26,46 @@ bash tools/build_preprocess.sh
 
 The native extension builds locally. The default CUDA preprocessing path uses Triton, supplied by the Linux CUDA PyTorch package. To use the reference preprocessing path without building the extension, pass **--preprocess reference**. To check the pipeline on a CPU, pass **--device cpu --preprocess reference --max_images 8**.
 
-## BOP19 evaluation and timing
+## Data preparation
 
-Download the aligned RGB-D test split, model metadata, and the official **test_targets_bop19.json** for each dataset. Under the dataset root, LM-O expects **test/** and T-LESS expects **test_primesense/**. Put **models_info.json** under **models_eval/** or **model_eval/**. Download the **GDRNPPDet-PBRReal** JSON matching each dataset from the [BOP23 default detections](https://huggingface.co/datasets/bop-benchmark/bop_extra/tree/main/default_detections/classic_bop23_model_based_seen/gdrnppdet-pbrreal).
+Download the archives from the official BOP repositories and extract their contents under `data/lmo/` and `data/tless/`. The directory names below match the evaluation and training commands.
+
+| Contents | LM-O | T-LESS |
+| --- | --- | --- |
+| Base archive (including BOP19 target metadata) | `lmo_base.zip` | `tless_base.zip` |
+| CAD models and model metadata | `lmo_models.zip` | `tless_models.zip` |
+| BOP19 RGB-D test images | `lmo_test_bop19.zip` → `test/` | `tless_test_primesense_bop19.zip` → `test_primesense/` |
+| PBR training images | `lm_train_pbr.zip` → `train_pbr/` | `tless_train_pbr.zip` → `train_pbr/` |
+| Real training images | `lmo_train.zip` → `train/` | `tless_train_primesense.zip` → `train_primesense/` |
+
+Official archives: [LM-O](https://huggingface.co/datasets/bop-benchmark/lmo/tree/main), [LM (LM-O PBR source)](https://huggingface.co/datasets/bop-benchmark/lm/tree/main), and [T-LESS](https://huggingface.co/datasets/bop-benchmark/tless/tree/main).
+
+```text
+data/
+├── lmo/
+│   ├── test/
+│   ├── train_pbr/
+│   ├── train/
+│   ├── models_eval/
+│   ├── test_targets_bop19.json
+│   └── classes.txt
+├── tless/
+│   ├── test_primesense/
+│   ├── train_pbr/
+│   ├── train_primesense/
+│   ├── models_eval/
+│   ├── test_targets_bop19.json
+│   └── classes.txt
+└── detections/
+    ├── lmo.json
+    └── tless.json
+```
+
+- **Evaluation.** Keep `rgb/`, `depth/`, and `scene_camera.json` within each test scene. Keep `test_targets_bop19.json` at the dataset root and `models_info.json` under `models_eval/` or `model_eval/`. Download the dataset-specific **GDRNPPDet-PBRReal** JSONs from the [BOP23 default detections](https://huggingface.co/datasets/bop-benchmark/bop_extra/tree/main/default_detections/classic_bop23_model_based_seen/gdrnppdet-pbrreal) and save them as `data/detections/lmo.json` and `data/detections/tless.json`. The default shared-model evaluator uses the released object cache. The released per-object bundles include their sampled CAD points.
+- **Training.** Extract both training splits and retain `scene_gt.json`, `scene_gt_info.json`, and `scene_camera.json` for training and validation. Keep the `obj_XXXXXX.ply` files with `models_info.json`. Create `classes.txt` at each dataset root, with one BOP object ID per line in ascending order. Use **1, 5, 6, 8, 9, 10, 11, 12** for LM-O and **1–30** for T-LESS. The same CAD files and class list are needed for inference with `--no-object-cache`.
+- **FoundationPose.** Keep the original BOP meshes under `models/` for LM-O and `models_cad/` for T-LESS, or pass `--models-dir`. See [FoundationPose extensions](#foundationpose-extensions) for the refiner weights.
+
+## BOP19 evaluation and timing
 
 ```bash
 # LM-O
