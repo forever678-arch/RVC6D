@@ -1,5 +1,7 @@
 # RVC6D
 
+**English** | [简体中文](README.zh-CN.md)
+
 RVC6D is a lightweight RGB-D estimator for the 6D poses of known objects. The default release, **RVC6D-SM**, uses one shared pose model per dataset and accepts external 2D detections. This release uses the additive depth update, four rotation hypotheses, three depth modes, and 14 CAD anchors. A shared correspondence interface supplies context for pose initialization and supports two internal geometry correction steps. Base inference has no external refiner.
 
 ## Released inference files
