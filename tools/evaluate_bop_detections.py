@@ -35,8 +35,8 @@ FAST_OUTPUT_KEYS = MODEL_INPUT_KEYS + ('mean_xyz',)
 def split_argv():
     """Separate evaluator flags from train.py flags."""
     parser = argparse.ArgumentParser(add_help=True)
-    parser.add_argument('--checkpoint', required=True,
-                        help='RVC6D checkpoint (.pth.tar)')
+    parser.add_argument('--checkpoint', type=Path,
+                        help='RVC6D checkpoint (defaults to the bundled dataset weights)')
     parser.add_argument('--detections', required=True,
                         help='BOP-format detection JSON (DefaultDetections or '
                              'an image-keyed detector export)')
@@ -71,6 +71,9 @@ def split_argv():
     mine = parser.parse_args()
     if not mine.dataset_root:
         mine.dataset_root = DATASET_DEFAULT_ROOT[mine.dataset]
+    if mine.checkpoint is None:
+        mine.checkpoint = PROJECT_ROOT / 'checkpoints' / f'rvc6d_{mine.dataset}.pt'
+    mine.checkpoint = str(mine.checkpoint)
     return mine
 
 

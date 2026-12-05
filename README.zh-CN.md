@@ -8,8 +8,8 @@ RVC6D 是面向已知物体的轻量级 RGB-D 6D 位姿估计方法。默认发�
 
 | 数据集 | EMA 权重 | 对象条件缓存 | 训练轮次 |
 | --- | --- | --- | ---: |
-| LM-O | [权重](checkpoints/rvc6d_lmo_additive_ema.pt) | [对象缓存](checkpoints/rvc6d_lmo_object_cache.pt) | 37 |
-| T-LESS | [权重](checkpoints/rvc6d_tless_additive_ema.pt) | [对象缓存](checkpoints/rvc6d_tless_object_cache.pt) | 33 |
+| LM-O | [权重](checkpoints/rvc6d_lmo.pt) | [对象缓存](checkpoints/rvc6d_lmo_object_cache.pt) | 37 |
+| T-LESS | [权重](checkpoints/rvc6d_tless.pt) | [对象缓存](checkpoints/rvc6d_tless_object_cache.pt) | 33 |
 
 权重文件包含推理所需的模型状态字典和训练轮次。缓存为每个物体保存一个对象 token 和 14 个归一化 CAD 锚点。评测脚本会核对数据集、物体顺序、张量形状以及权重的 SHA-256。缓存推理读取 BOP 模型直径，无需在启动时加载 CAD 网格或进行点采样。
 
@@ -34,14 +34,14 @@ bash tools/build_preprocess.sh
 # LM-O
 python tools/evaluate_bop_detections.py \
   --dataset lmo --dataset_root data/lmo \
-  --checkpoint checkpoints/rvc6d_lmo_additive_ema.pt \
+  --checkpoint checkpoints/rvc6d_lmo.pt \
   --detections data/detections/lmo.json \
   --output_csv evaluation/rvc6d-sm_lmo-test.csv
 
 # T-LESS
 python tools/evaluate_bop_detections.py \
   --dataset tless --dataset_root data/tless \
-  --checkpoint checkpoints/rvc6d_tless_additive_ema.pt \
+  --checkpoint checkpoints/rvc6d_tless.pt \
   --detections data/detections/tless.json \
   --output_csv evaluation/rvc6d-sm_tless-test.csv
 ```

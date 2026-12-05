@@ -8,8 +8,8 @@ RVC6D is a lightweight RGB-D estimator for the 6D poses of known objects. The de
 
 | Dataset | EMA checkpoint | Object conditioning | Epoch |
 | --- | --- | --- | ---: |
-| LM-O | [Weights](checkpoints/rvc6d_lmo_additive_ema.pt) | [Object cache](checkpoints/rvc6d_lmo_object_cache.pt) | 37 |
-| T-LESS | [Weights](checkpoints/rvc6d_tless_additive_ema.pt) | [Object cache](checkpoints/rvc6d_tless_object_cache.pt) | 33 |
+| LM-O | [Weights](checkpoints/rvc6d_lmo.pt) | [Object cache](checkpoints/rvc6d_lmo_object_cache.pt) | 37 |
+| T-LESS | [Weights](checkpoints/rvc6d_tless.pt) | [Object cache](checkpoints/rvc6d_tless_object_cache.pt) | 33 |
 
 The weights contain only the inference state dictionary and epoch metadata. Each cache stores one object token and 14 normalized CAD anchors per object. The evaluator verifies the dataset, object order, tensor shapes, and checkpoint SHA-256 before use. Cached inference reads the BOP model diameters and skips CAD mesh loading and point sampling.
 
@@ -34,14 +34,14 @@ Download the aligned RGB-D test split, model metadata, and the official **test_t
 # LM-O
 python tools/evaluate_bop_detections.py \
   --dataset lmo --dataset_root data/lmo \
-  --checkpoint checkpoints/rvc6d_lmo_additive_ema.pt \
+  --checkpoint checkpoints/rvc6d_lmo.pt \
   --detections data/detections/lmo.json \
   --output_csv evaluation/rvc6d-sm_lmo-test.csv
 
 # T-LESS
 python tools/evaluate_bop_detections.py \
   --dataset tless --dataset_root data/tless \
-  --checkpoint checkpoints/rvc6d_tless_additive_ema.pt \
+  --checkpoint checkpoints/rvc6d_tless.pt \
   --detections data/detections/tless.json \
   --output_csv evaluation/rvc6d-sm_tless-test.csv
 ```
