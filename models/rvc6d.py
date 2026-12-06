@@ -70,8 +70,7 @@ class RVC6D(nn.Module):
 
     parameter_budget = PARAMETER_BUDGET
 
-    def __init__(self, num_class=30, width=WIDTH, corr_frontend=1,
-                 corr_backend=1, **bmc_kwargs):
+    def __init__(self, num_class=30, width=WIDTH, **bmc_kwargs):
         super().__init__()
         width = int(width)
         if width != WIDTH:
@@ -80,15 +79,6 @@ class RVC6D(nn.Module):
         self.width = width
         self.channels = width * 2
         channels = self.channels
-        # 2x2 correspondence-use matrix switches: F = CAD context write-back
-        # into features (H11/H10 = 1, H01/H00 = 0); G = CAD residual
-        # statistics input to the shared refiner (H11/H01 = 1, H10/H00 = 0).
-        # Both switches gate forward use only: correspondence is always
-        # computed and supervised, and every parameter stays constructed.
-        self.corr_frontend = int(corr_frontend)
-        self.corr_backend = int(corr_backend)
-        if self.corr_frontend not in (0, 1) or self.corr_backend not in (0, 1):
-            raise ValueError('corr_frontend/corr_backend must be 0 or 1')
 
         # ---- F: reliability-aware dual-encoder feature organization ----
         self.geometry_descriptor = GeometryDescriptor()
@@ -113,17 +103,16 @@ class RVC6D(nn.Module):
 
         # ---- G: visible-surface correspondence and bounded refinement ----
         self.cad_fusion = CADCorrespondenceFusion(
-            channels, rank=CORRESPONDENCE_RANK,
-            use_writeback=bool(self.corr_frontend))
+            channels, rank=CORRESPONDENCE_RANK)
         self.axial_context = AxialContextMixer(channels)
         self.pose_refiner = KeypointResidualRefiner(
-            channels, iterations=REFINEMENT_ITERATIONS,
-            use_cad_residual=bool(self.corr_backend))
+            channels, iterations=REFINEMENT_ITERATIONS)
 
         # ---- B: training-only balanced modality constraint ----
-        options = {
-            key[4:]: value for key, value in bmc_kwargs.items()
-            if key.startswith('bmc_') and key[4:] in BMC_OPTION_NAMES}
+        for key in bmc_kwargs:
+            if not key.startswith('bmc_') or key[4:] not in BMC_OPTION_NAMES:
+                raise TypeError(f'Unexpected RVC6D argument: {key}')
+        options = {key[4:]: value for key, value in bmc_kwargs.items()}
         self.adaptive_bmc = AdaptiveBMCRegularizer(
             channels=channels, **options)
         self._last_bmc = {}
@@ -300,8 +289,6 @@ class RVC6D(nn.Module):
             'model': 'RVC6D',
             'width': self.width,
             'channels': self.channels,
-            'corr_frontend': self.corr_frontend,
-            'corr_backend': self.corr_backend,
             'rotation_hypotheses': ROTATION_HYPOTHESES,
             'depth_hypotheses': DEPTH_HYPOTHESES,
             'correspondence_rank': CORRESPONDENCE_RANK,
