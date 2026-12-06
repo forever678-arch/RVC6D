@@ -1,0 +1,1855 @@
+{
+  "model": {
+    "variant": "RVC6D-SM + FoundationPose",
+    "pose_checkpoint": "checkpoints/rvc6d_lmo.pt",
+    "object_cache": "checkpoints/rvc6d_lmo_object_cache.pt",
+    "refiner": "FoundationPose 2023-10-28-18-33-37",
+    "refiner_steps": 5
+  },
+  "dataset": "LM-O",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "protocol": "BOP19 localization of seen objects",
+  "target_list": "data/lmo/test_targets_bop19.json",
+  "images": 200,
+  "official_targets": 1445,
+  "predictions": 1445,
+  "detections": {
+    "source": "BOP23 GDRNPPDet-PBRReal",
+    "boxes": "data/detections/lmo.json",
+    "runtime": "Per-image detection time from the supplied file."
+  },
+  "accuracy_percent": {
+    "AR": 76.57416378316032,
+    "AR_VSD": 63.54256055363322,
+    "AR_MSSD": 80.69896193771626,
+    "AR_MSPD": 85.48096885813148
+  },
+  "complexity": {
+    "parameters": 2448407,
+    "parameters_M": 2.448407,
+    "parameter_scope": "shared pose model",
+    "forward_gflops_per_target": 4.051353514,
+    "input_size": 128,
+    "num_points": 1024,
+    "gflops_source": "separate single-crop PyTorch forward profile of the RVC6D pose network",
+    "with_refinement": {
+      "refiner_parameters": 16830406,
+      "parameters": 19278813,
+      "parameters_M": 19.278813,
+      "refiner_forward_gflops_per_iteration": 44.064672588,
+      "profiled_gflops_per_refined_target": 224.374716454,
+      "gflops_source": "Archived forward profiles. Base pose GFLOPs plus the per-iteration refiner count multiplied by five."
+    }
+  },
+  "timing": {
+    "unit": "ms/image",
+    "pose_stage": "From decoded RGB-D and detections to restored poses. Includes preprocessing, transfers, inference, decoding, and any external refinement.",
+    "detection_inclusive": "Pose-stage latency plus the recorded detector time.",
+    "refiner_ms_per_image": 298.27576267533004,
+    "base_pose_ms_per_image": 6.294536739587784,
+    "mean_pose_ms_per_image": 304.5702994149178,
+    "mean_with_detection_record_ms_per_image": 386.1403459153371,
+    "per_image": [
+      {
+        "scene_id": 2,
+        "im_id": 3,
+        "targets": 8,
+        "base_pose_ms": 6.701795384287834,
+        "refiner_ms": 339.5002670586109,
+        "pose_ms": 346.20206244289875,
+        "with_detection_record_ms": 531.2114465050399
+      },
+      {
+        "scene_id": 2,
+        "im_id": 8,
+        "targets": 8,
+        "base_pose_ms": 6.497213616967201,
+        "refiner_ms": 339.90942873060703,
+        "pose_ms": 346.40664234757423,
+        "with_detection_record_ms": 446.9581233570352
+      },
+      {
+        "scene_id": 2,
+        "im_id": 17,
+        "targets": 8,
+        "base_pose_ms": 6.492512300610542,
+        "refiner_ms": 337.71102502942085,
+        "pose_ms": 344.2035373300314,
+        "with_detection_record_ms": 420.3607403906062
+      },
+      {
+        "scene_id": 2,
+        "im_id": 27,
+        "targets": 7,
+        "base_pose_ms": 6.240978837013245,
+        "refiner_ms": 298.7800482660532,
+        "pose_ms": 305.02102710306644,
+        "with_detection_record_ms": 383.8325390825048
+      },
+      {
+        "scene_id": 2,
+        "im_id": 36,
+        "targets": 7,
+        "base_pose_ms": 6.143346428871155,
+        "refiner_ms": 342.858511954546,
+        "pose_ms": 349.00185838341713,
+        "with_detection_record_ms": 428.80137637257576
+      },
+      {
+        "scene_id": 2,
+        "im_id": 38,
+        "targets": 7,
+        "base_pose_ms": 6.150709465146065,
+        "refiner_ms": 294.01983693242073,
+        "pose_ms": 300.1705463975668,
+        "with_detection_record_ms": 381.236465414986
+      },
+      {
+        "scene_id": 2,
+        "im_id": 39,
+        "targets": 7,
+        "base_pose_ms": 6.1482880264520645,
+        "refiner_ms": 299.32251013815403,
+        "pose_ms": 305.4707981646061,
+        "with_detection_record_ms": 388.30237509682775
+      },
+      {
+        "scene_id": 2,
+        "im_id": 41,
+        "targets": 7,
+        "base_pose_ms": 6.1525702476501465,
+        "refiner_ms": 303.4091293811798,
+        "pose_ms": 309.56169962882996,
+        "with_detection_record_ms": 420.4337776172906
+      },
+      {
+        "scene_id": 2,
+        "im_id": 47,
+        "targets": 8,
+        "base_pose_ms": 6.502171978354454,
+        "refiner_ms": 336.52892522513866,
+        "pose_ms": 343.0310972034931,
+        "with_detection_record_ms": 418.3798412559554
+      },
+      {
+        "scene_id": 2,
+        "im_id": 58,
+        "targets": 8,
+        "base_pose_ms": 6.479635834693909,
+        "refiner_ms": 341.28245152533054,
+        "pose_ms": 347.76208736002445,
+        "with_detection_record_ms": 427.66924935858697
+      },
+      {
+        "scene_id": 2,
+        "im_id": 61,
+        "targets": 8,
+        "base_pose_ms": 6.542429327964783,
+        "refiner_ms": 338.79732713103294,
+        "pose_ms": 345.3397564589977,
+        "with_detection_record_ms": 424.52779749874026
+      },
+      {
+        "scene_id": 2,
+        "im_id": 62,
+        "targets": 7,
+        "base_pose_ms": 6.212526932358742,
+        "refiner_ms": 301.5669956803322,
+        "pose_ms": 307.7795226126909,
+        "with_detection_record_ms": 385.62626065686345
+      },
+      {
+        "scene_id": 2,
+        "im_id": 64,
+        "targets": 7,
+        "base_pose_ms": 6.16561621427536,
+        "refiner_ms": 300.1149594783783,
+        "pose_ms": 306.28057569265366,
+        "with_detection_record_ms": 382.0581026375294
+      },
+      {
+        "scene_id": 2,
+        "im_id": 65,
+        "targets": 7,
+        "base_pose_ms": 6.159316748380661,
+        "refiner_ms": 295.9699761122465,
+        "pose_ms": 302.1292928606272,
+        "with_detection_record_ms": 383.7611097842455
+      },
+      {
+        "scene_id": 2,
+        "im_id": 69,
+        "targets": 8,
+        "base_pose_ms": 6.469639018177986,
+        "refiner_ms": 332.52268470823765,
+        "pose_ms": 338.99232372641563,
+        "with_detection_record_ms": 429.6783556928858
+      },
+      {
+        "scene_id": 2,
+        "im_id": 72,
+        "targets": 7,
+        "base_pose_ms": 6.169993430376053,
+        "refiner_ms": 299.6076140552759,
+        "pose_ms": 305.77760748565197,
+        "with_detection_record_ms": 386.02042745333165
+      },
+      {
+        "scene_id": 2,
+        "im_id": 79,
+        "targets": 8,
+        "base_pose_ms": 6.4797233790159225,
+        "refiner_ms": 340.497475117445,
+        "pose_ms": 346.9771984964609,
+        "with_detection_record_ms": 423.03870245814323
+      },
+      {
+        "scene_id": 2,
+        "im_id": 89,
+        "targets": 8,
+        "base_pose_ms": 6.484445184469223,
+        "refiner_ms": 339.1159065067768,
+        "pose_ms": 345.60035169124603,
+        "with_detection_record_ms": 421.84513970278203
+      },
+      {
+        "scene_id": 2,
+        "im_id": 96,
+        "targets": 8,
+        "base_pose_ms": 6.481524556875229,
+        "refiner_ms": 336.538216099143,
+        "pose_ms": 343.01974065601826,
+        "with_detection_record_ms": 420.69290264043957
+      },
+      {
+        "scene_id": 2,
+        "im_id": 97,
+        "targets": 7,
+        "base_pose_ms": 6.175503134727478,
+        "refiner_ms": 342.0328311622143,
+        "pose_ms": 348.20833429694176,
+        "with_detection_record_ms": 425.77260232064873
+      },
+      {
+        "scene_id": 2,
+        "im_id": 102,
+        "targets": 8,
+        "base_pose_ms": 6.490757688879967,
+        "refiner_ms": 334.37945134937763,
+        "pose_ms": 340.8702090382576,
+        "with_detection_record_ms": 417.7138439845294
+      },
+      {
+        "scene_id": 2,
+        "im_id": 107,
+        "targets": 8,
+        "base_pose_ms": 6.4512453973293304,
+        "refiner_ms": 339.4377250224352,
+        "pose_ms": 345.8889704197645,
+        "with_detection_record_ms": 435.8003244269639
+      },
+      {
+        "scene_id": 2,
+        "im_id": 110,
+        "targets": 8,
+        "base_pose_ms": 6.470007821917534,
+        "refiner_ms": 339.31396529078484,
+        "pose_ms": 345.78397311270237,
+        "with_detection_record_ms": 423.8423991482705
+      },
+      {
+        "scene_id": 2,
+        "im_id": 115,
+        "targets": 6,
+        "base_pose_ms": 5.925649777054787,
+        "refiner_ms": 255.78452087938786,
+        "pose_ms": 261.71017065644264,
+        "with_detection_record_ms": 341.0572506254539
+      },
+      {
+        "scene_id": 2,
+        "im_id": 119,
+        "targets": 8,
+        "base_pose_ms": 6.5360404551029205,
+        "refiner_ms": 340.56602977216244,
+        "pose_ms": 347.10207022726536,
+        "with_detection_record_ms": 425.31520721968263
+      },
+      {
+        "scene_id": 2,
+        "im_id": 124,
+        "targets": 8,
+        "base_pose_ms": 6.476884707808495,
+        "refiner_ms": 336.8444386869669,
+        "pose_ms": 343.3213233947754,
+        "with_detection_record_ms": 422.19365935306996
+      },
+      {
+        "scene_id": 2,
+        "im_id": 126,
+        "targets": 8,
+        "base_pose_ms": 6.4901988953351974,
+        "refiner_ms": 343.62953901290894,
+        "pose_ms": 350.11973790824413,
+        "with_detection_record_ms": 435.3625578805804
+      },
+      {
+        "scene_id": 2,
+        "im_id": 136,
+        "targets": 8,
+        "base_pose_ms": 6.477305665612221,
+        "refiner_ms": 342.11213141679764,
+        "pose_ms": 348.58943708240986,
+        "with_detection_record_ms": 423.8029271364212
+      },
+      {
+        "scene_id": 2,
+        "im_id": 153,
+        "targets": 6,
+        "base_pose_ms": 5.782753229141235,
+        "refiner_ms": 254.95304353535175,
+        "pose_ms": 260.735796764493,
+        "with_detection_record_ms": 336.4199708448723
+      },
+      {
+        "scene_id": 2,
+        "im_id": 156,
+        "targets": 7,
+        "base_pose_ms": 6.206635385751724,
+        "refiner_ms": 293.97899843752384,
+        "pose_ms": 300.18563382327557,
+        "with_detection_record_ms": 402.25175372324884
+      },
+      {
+        "scene_id": 2,
+        "im_id": 162,
+        "targets": 7,
+        "base_pose_ms": 6.142100319266319,
+        "refiner_ms": 301.278380677104,
+        "pose_ms": 307.4204809963703,
+        "with_detection_record_ms": 385.65372698940337
+      },
+      {
+        "scene_id": 2,
+        "im_id": 166,
+        "targets": 7,
+        "base_pose_ms": 6.173552945256233,
+        "refiner_ms": 300.36010406911373,
+        "pose_ms": 306.53365701436996,
+        "with_detection_record_ms": 389.11811099387705
+      },
+      {
+        "scene_id": 2,
+        "im_id": 175,
+        "targets": 8,
+        "base_pose_ms": 6.499100476503372,
+        "refiner_ms": 341.97888895869255,
+        "pose_ms": 348.4779894351959,
+        "with_detection_record_ms": 435.18427945673466
+      },
+      {
+        "scene_id": 2,
+        "im_id": 176,
+        "targets": 8,
+        "base_pose_ms": 6.5313465893268585,
+        "refiner_ms": 333.1432845443487,
+        "pose_ms": 339.6746311336756,
+        "with_detection_record_ms": 424.8067830922082
+      },
+      {
+        "scene_id": 2,
+        "im_id": 178,
+        "targets": 6,
+        "base_pose_ms": 5.721444264054298,
+        "refiner_ms": 259.46681573987007,
+        "pose_ms": 265.18826000392437,
+        "with_detection_record_ms": 346.53271501883864
+      },
+      {
+        "scene_id": 2,
+        "im_id": 203,
+        "targets": 7,
+        "base_pose_ms": 6.184820085763931,
+        "refiner_ms": 320.8810091018677,
+        "pose_ms": 327.0658291876316,
+        "with_detection_record_ms": 419.928441173397
+      },
+      {
+        "scene_id": 2,
+        "im_id": 207,
+        "targets": 7,
+        "base_pose_ms": 6.22994638979435,
+        "refiner_ms": 296.9159912317991,
+        "pose_ms": 303.1459376215935,
+        "with_detection_record_ms": 381.41838763840497
+      },
+      {
+        "scene_id": 2,
+        "im_id": 217,
+        "targets": 7,
+        "base_pose_ms": 6.222980096936226,
+        "refiner_ms": 294.90172676742077,
+        "pose_ms": 301.124706864357,
+        "with_detection_record_ms": 376.03459681849927
+      },
+      {
+        "scene_id": 2,
+        "im_id": 219,
+        "targets": 7,
+        "base_pose_ms": 6.2659550458192825,
+        "refiner_ms": 298.09054732322693,
+        "pose_ms": 304.3565023690462,
+        "with_detection_record_ms": 381.863723276183
+      },
+      {
+        "scene_id": 2,
+        "im_id": 221,
+        "targets": 8,
+        "base_pose_ms": 6.564101204276085,
+        "refiner_ms": 328.4727744758129,
+        "pose_ms": 335.036875680089,
+        "with_detection_record_ms": 411.8013516999781
+      },
+      {
+        "scene_id": 2,
+        "im_id": 224,
+        "targets": 7,
+        "base_pose_ms": 6.237352266907692,
+        "refiner_ms": 285.5257745832205,
+        "pose_ms": 291.7631268501282,
+        "with_detection_record_ms": 378.440132830292
+      },
+      {
+        "scene_id": 2,
+        "im_id": 243,
+        "targets": 7,
+        "base_pose_ms": 6.221786141395569,
+        "refiner_ms": 281.12555108964443,
+        "pose_ms": 287.34733723104,
+        "with_detection_record_ms": 373.02301125600934
+      },
+      {
+        "scene_id": 2,
+        "im_id": 248,
+        "targets": 6,
+        "base_pose_ms": 5.7929884642362595,
+        "refiner_ms": 251.24498456716537,
+        "pose_ms": 257.03797303140163,
+        "with_detection_record_ms": 331.8906059721485
+      },
+      {
+        "scene_id": 2,
+        "im_id": 249,
+        "targets": 7,
+        "base_pose_ms": 6.196560338139534,
+        "refiner_ms": 285.94503551721573,
+        "pose_ms": 292.14159585535526,
+        "with_detection_record_ms": 372.55275587085634
+      },
+      {
+        "scene_id": 2,
+        "im_id": 254,
+        "targets": 7,
+        "base_pose_ms": 6.253620609641075,
+        "refiner_ms": 285.69102473556995,
+        "pose_ms": 291.94464534521103,
+        "with_detection_record_ms": 384.4311502762139
+      },
+      {
+        "scene_id": 2,
+        "im_id": 258,
+        "targets": 5,
+        "base_pose_ms": 6.028192117810249,
+        "refiner_ms": 204.31222952902317,
+        "pose_ms": 210.34042164683342,
+        "with_detection_record_ms": 293.3452755678445
+      },
+      {
+        "scene_id": 2,
+        "im_id": 263,
+        "targets": 8,
+        "base_pose_ms": 6.520545110106468,
+        "refiner_ms": 319.87884268164635,
+        "pose_ms": 326.3993877917528,
+        "with_detection_record_ms": 406.3023227499798
+      },
+      {
+        "scene_id": 2,
+        "im_id": 266,
+        "targets": 8,
+        "base_pose_ms": 6.54846616089344,
+        "refiner_ms": 324.7472755610943,
+        "pose_ms": 331.2957417219877,
+        "with_detection_record_ms": 432.19039868563414
+      },
+      {
+        "scene_id": 2,
+        "im_id": 268,
+        "targets": 8,
+        "base_pose_ms": 6.573619320988655,
+        "refiner_ms": 325.12994669377804,
+        "pose_ms": 331.7035660147667,
+        "with_detection_record_ms": 423.4154159203172
+      },
+      {
+        "scene_id": 2,
+        "im_id": 277,
+        "targets": 8,
+        "base_pose_ms": 6.631717085838318,
+        "refiner_ms": 323.4512358903885,
+        "pose_ms": 330.0829529762268,
+        "with_detection_record_ms": 407.2479320457205
+      },
+      {
+        "scene_id": 2,
+        "im_id": 283,
+        "targets": 6,
+        "base_pose_ms": 5.839718505740166,
+        "refiner_ms": 245.21583318710327,
+        "pose_ms": 251.05555169284344,
+        "with_detection_record_ms": 334.68742470722646
+      },
+      {
+        "scene_id": 2,
+        "im_id": 307,
+        "targets": 8,
+        "base_pose_ms": 6.587715819478035,
+        "refiner_ms": 377.6845224201679,
+        "pose_ms": 384.27223823964596,
+        "with_detection_record_ms": 461.13838523160666
+      },
+      {
+        "scene_id": 2,
+        "im_id": 310,
+        "targets": 7,
+        "base_pose_ms": 8.626118302345276,
+        "refiner_ms": 280.32724745571613,
+        "pose_ms": 288.9533657580614,
+        "with_detection_record_ms": 366.52168282307684
+      },
+      {
+        "scene_id": 2,
+        "im_id": 322,
+        "targets": 6,
+        "base_pose_ms": 5.8289822190999985,
+        "refiner_ms": 247.96604923903942,
+        "pose_ms": 253.79503145813942,
+        "with_detection_record_ms": 332.383205415681
+      },
+      {
+        "scene_id": 2,
+        "im_id": 326,
+        "targets": 6,
+        "base_pose_ms": 5.894392728805542,
+        "refiner_ms": 244.06098388135433,
+        "pose_ms": 249.95537661015987,
+        "with_detection_record_ms": 330.36246860865504
+      },
+      {
+        "scene_id": 2,
+        "im_id": 338,
+        "targets": 7,
+        "base_pose_ms": 6.396356970071793,
+        "refiner_ms": 283.94998982548714,
+        "pose_ms": 290.34634679555893,
+        "with_detection_record_ms": 380.5887047201395
+      },
+      {
+        "scene_id": 2,
+        "im_id": 342,
+        "targets": 8,
+        "base_pose_ms": 6.720144301652908,
+        "refiner_ms": 321.91869243979454,
+        "pose_ms": 328.63883674144745,
+        "with_detection_record_ms": 409.2908297898248
+      },
+      {
+        "scene_id": 2,
+        "im_id": 356,
+        "targets": 7,
+        "base_pose_ms": 6.355717778205872,
+        "refiner_ms": 287.6122836023569,
+        "pose_ms": 293.9680013805628,
+        "with_detection_record_ms": 372.14022339321673
+      },
+      {
+        "scene_id": 2,
+        "im_id": 362,
+        "targets": 5,
+        "base_pose_ms": 5.746377632021904,
+        "refiner_ms": 204.39045503735542,
+        "pose_ms": 210.13683266937733,
+        "with_detection_record_ms": 291.39685863628983
+      },
+      {
+        "scene_id": 2,
+        "im_id": 365,
+        "targets": 8,
+        "base_pose_ms": 6.711026653647423,
+        "refiner_ms": 324.0280207246542,
+        "pose_ms": 330.7390473783016,
+        "with_detection_record_ms": 426.00487638264894
+      },
+      {
+        "scene_id": 2,
+        "im_id": 368,
+        "targets": 7,
+        "base_pose_ms": 6.303336471319199,
+        "refiner_ms": 287.58965991437435,
+        "pose_ms": 293.89299638569355,
+        "with_detection_record_ms": 373.65127948578447
+      },
+      {
+        "scene_id": 2,
+        "im_id": 387,
+        "targets": 8,
+        "base_pose_ms": 6.70551136136055,
+        "refiner_ms": 322.6519338786602,
+        "pose_ms": 329.35744524002075,
+        "with_detection_record_ms": 408.55066617950797
+      },
+      {
+        "scene_id": 2,
+        "im_id": 389,
+        "targets": 6,
+        "base_pose_ms": 5.879204720258713,
+        "refiner_ms": 240.33680371940136,
+        "pose_ms": 246.21600843966007,
+        "with_detection_record_ms": 323.3760384609923
+      },
+      {
+        "scene_id": 2,
+        "im_id": 402,
+        "targets": 8,
+        "base_pose_ms": 6.473284214735031,
+        "refiner_ms": 324.82314854860306,
+        "pose_ms": 331.2964327633381,
+        "with_detection_record_ms": 413.21848367806524
+      },
+      {
+        "scene_id": 2,
+        "im_id": 415,
+        "targets": 8,
+        "base_pose_ms": 6.513552740216255,
+        "refiner_ms": 324.2620825767517,
+        "pose_ms": 330.77563531696796,
+        "with_detection_record_ms": 406.0746473260224
+      },
+      {
+        "scene_id": 2,
+        "im_id": 417,
+        "targets": 8,
+        "base_pose_ms": 6.505725905299187,
+        "refiner_ms": 326.3905271887779,
+        "pose_ms": 332.8962530940771,
+        "with_detection_record_ms": 408.2729230867699
+      },
+      {
+        "scene_id": 2,
+        "im_id": 425,
+        "targets": 7,
+        "base_pose_ms": 6.157571449875832,
+        "refiner_ms": 281.4135029911995,
+        "pose_ms": 287.5710744410753,
+        "with_detection_record_ms": 363.19198145065457
+      },
+      {
+        "scene_id": 2,
+        "im_id": 428,
+        "targets": 8,
+        "base_pose_ms": 6.492285057902336,
+        "refiner_ms": 324.811851605773,
+        "pose_ms": 331.3041366636753,
+        "with_detection_record_ms": 416.653829626739
+      },
+      {
+        "scene_id": 2,
+        "im_id": 434,
+        "targets": 8,
+        "base_pose_ms": 6.488630548119545,
+        "refiner_ms": 344.42466869950294,
+        "pose_ms": 350.9132992476225,
+        "with_detection_record_ms": 431.14086624700576
+      },
+      {
+        "scene_id": 2,
+        "im_id": 435,
+        "targets": 7,
+        "base_pose_ms": 6.171379238367081,
+        "refiner_ms": 282.4271358549595,
+        "pose_ms": 288.59851509332657,
+        "with_detection_record_ms": 368.98553010541946
+      },
+      {
+        "scene_id": 2,
+        "im_id": 438,
+        "targets": 8,
+        "base_pose_ms": 6.480857729911804,
+        "refiner_ms": 316.67048297822475,
+        "pose_ms": 323.15134070813656,
+        "with_detection_record_ms": 402.0766777684912
+      },
+      {
+        "scene_id": 2,
+        "im_id": 442,
+        "targets": 7,
+        "base_pose_ms": 6.1935801059007645,
+        "refiner_ms": 284.76183488965034,
+        "pose_ms": 290.9554149955511,
+        "with_detection_record_ms": 366.7252230225131
+      },
+      {
+        "scene_id": 2,
+        "im_id": 446,
+        "targets": 8,
+        "base_pose_ms": 6.497472524642944,
+        "refiner_ms": 321.19252160191536,
+        "pose_ms": 327.6899941265583,
+        "with_detection_record_ms": 406.78430115804076
+      },
+      {
+        "scene_id": 2,
+        "im_id": 453,
+        "targets": 8,
+        "base_pose_ms": 6.434505805373192,
+        "refiner_ms": 324.07192327082157,
+        "pose_ms": 330.50642907619476,
+        "with_detection_record_ms": 410.5864880839363
+      },
+      {
+        "scene_id": 2,
+        "im_id": 473,
+        "targets": 8,
+        "base_pose_ms": 6.471054628491402,
+        "refiner_ms": 319.3661533296108,
+        "pose_ms": 325.8372079581022,
+        "with_detection_record_ms": 404.3379189679399
+      },
+      {
+        "scene_id": 2,
+        "im_id": 474,
+        "targets": 8,
+        "base_pose_ms": 6.52238167822361,
+        "refiner_ms": 323.1051880866289,
+        "pose_ms": 329.6275697648525,
+        "with_detection_record_ms": 426.84146179817617
+      },
+      {
+        "scene_id": 2,
+        "im_id": 476,
+        "targets": 8,
+        "base_pose_ms": 6.49605505168438,
+        "refiner_ms": 325.01349970698357,
+        "pose_ms": 331.50955475866795,
+        "with_detection_record_ms": 413.80498779471964
+      },
+      {
+        "scene_id": 2,
+        "im_id": 477,
+        "targets": 8,
+        "base_pose_ms": 6.475644186139107,
+        "refiner_ms": 318.398704752326,
+        "pose_ms": 324.8743489384651,
+        "with_detection_record_ms": 401.8091869074851
+      },
+      {
+        "scene_id": 2,
+        "im_id": 480,
+        "targets": 8,
+        "base_pose_ms": 6.507545709609985,
+        "refiner_ms": 318.5523673892021,
+        "pose_ms": 325.0599130988121,
+        "with_detection_record_ms": 406.54435206670314
+      },
+      {
+        "scene_id": 2,
+        "im_id": 491,
+        "targets": 8,
+        "base_pose_ms": 6.6110510379076,
+        "refiner_ms": 324.4955725967884,
+        "pose_ms": 331.106623634696,
+        "with_detection_record_ms": 408.65867061074823
+      },
+      {
+        "scene_id": 2,
+        "im_id": 494,
+        "targets": 7,
+        "base_pose_ms": 6.2032584100961685,
+        "refiner_ms": 285.49281507730484,
+        "pose_ms": 291.696073487401,
+        "with_detection_record_ms": 369.39402448479086
+      },
+      {
+        "scene_id": 2,
+        "im_id": 499,
+        "targets": 7,
+        "base_pose_ms": 6.1752162873744965,
+        "refiner_ms": 285.9792597591877,
+        "pose_ms": 292.1544760465622,
+        "with_detection_record_ms": 369.13144204299897
+      },
+      {
+        "scene_id": 2,
+        "im_id": 501,
+        "targets": 7,
+        "base_pose_ms": 6.2881577759981155,
+        "refiner_ms": 282.3132872581482,
+        "pose_ms": 288.6014450341463,
+        "with_detection_record_ms": 378.5117990337312
+      },
+      {
+        "scene_id": 2,
+        "im_id": 503,
+        "targets": 8,
+        "base_pose_ms": 6.509978324174881,
+        "refiner_ms": 360.51421985030174,
+        "pose_ms": 367.0241981744766,
+        "with_detection_record_ms": 453.11377313919365
+      },
+      {
+        "scene_id": 2,
+        "im_id": 521,
+        "targets": 8,
+        "base_pose_ms": 6.519503891468048,
+        "refiner_ms": 345.4989083111286,
+        "pose_ms": 352.01841220259666,
+        "with_detection_record_ms": 439.7456501610577
+      },
+      {
+        "scene_id": 2,
+        "im_id": 527,
+        "targets": 7,
+        "base_pose_ms": 6.265789270401001,
+        "refiner_ms": 326.45923271775246,
+        "pose_ms": 332.72502198815346,
+        "with_detection_record_ms": 407.6143919955939
+      },
+      {
+        "scene_id": 2,
+        "im_id": 529,
+        "targets": 7,
+        "base_pose_ms": 6.231222301721573,
+        "refiner_ms": 280.4020307958126,
+        "pose_ms": 286.6332530975342,
+        "with_detection_record_ms": 366.2812070688233
+      },
+      {
+        "scene_id": 2,
+        "im_id": 532,
+        "targets": 8,
+        "base_pose_ms": 6.459463387727737,
+        "refiner_ms": 320.79350762069225,
+        "pose_ms": 327.25297100842,
+        "with_detection_record_ms": 428.03265003021806
+      },
+      {
+        "scene_id": 2,
+        "im_id": 535,
+        "targets": 7,
+        "base_pose_ms": 6.150452420115471,
+        "refiner_ms": 286.9013696908951,
+        "pose_ms": 293.05182211101055,
+        "with_detection_record_ms": 376.8476410768926
+      },
+      {
+        "scene_id": 2,
+        "im_id": 540,
+        "targets": 7,
+        "base_pose_ms": 6.200054660439491,
+        "refiner_ms": 282.58780390024185,
+        "pose_ms": 288.78785856068134,
+        "with_detection_record_ms": 364.8959795245901
+      },
+      {
+        "scene_id": 2,
+        "im_id": 543,
+        "targets": 7,
+        "base_pose_ms": 6.252117455005646,
+        "refiner_ms": 279.3887238949537,
+        "pose_ms": 285.6408413499594,
+        "with_detection_record_ms": 361.0686643514782
+      },
+      {
+        "scene_id": 2,
+        "im_id": 549,
+        "targets": 7,
+        "base_pose_ms": 6.205528974533081,
+        "refiner_ms": 280.3096156567335,
+        "pose_ms": 286.5151446312666,
+        "with_detection_record_ms": 369.58932667039335
+      },
+      {
+        "scene_id": 2,
+        "im_id": 560,
+        "targets": 8,
+        "base_pose_ms": 6.538970395922661,
+        "refiner_ms": 321.57077267766,
+        "pose_ms": 328.10974307358265,
+        "with_detection_record_ms": 410.98443209193647
+      },
+      {
+        "scene_id": 2,
+        "im_id": 563,
+        "targets": 8,
+        "base_pose_ms": 6.5458547323942184,
+        "refiner_ms": 322.71428406238556,
+        "pose_ms": 329.2601387947798,
+        "with_detection_record_ms": 409.18528381735086
+      },
+      {
+        "scene_id": 2,
+        "im_id": 571,
+        "targets": 8,
+        "base_pose_ms": 6.514225155115128,
+        "refiner_ms": 322.96511717140675,
+        "pose_ms": 329.4793423265219,
+        "with_detection_record_ms": 406.88083437271416
+      },
+      {
+        "scene_id": 2,
+        "im_id": 575,
+        "targets": 7,
+        "base_pose_ms": 6.2048714607954025,
+        "refiner_ms": 281.68416395783424,
+        "pose_ms": 287.88903541862965,
+        "with_detection_record_ms": 362.97839344479144
+      },
+      {
+        "scene_id": 2,
+        "im_id": 589,
+        "targets": 8,
+        "base_pose_ms": 6.552383303642273,
+        "refiner_ms": 325.23269951343536,
+        "pose_ms": 331.78508281707764,
+        "with_detection_record_ms": 407.65690989792347
+      },
+      {
+        "scene_id": 2,
+        "im_id": 603,
+        "targets": 8,
+        "base_pose_ms": 6.569916382431984,
+        "refiner_ms": 324.6081471443176,
+        "pose_ms": 331.1780635267496,
+        "with_detection_record_ms": 409.6476724371314
+      },
+      {
+        "scene_id": 2,
+        "im_id": 607,
+        "targets": 7,
+        "base_pose_ms": 6.286781281232834,
+        "refiner_ms": 278.549337759614,
+        "pose_ms": 284.8361190408468,
+        "with_detection_record_ms": 362.8123530652374
+      },
+      {
+        "scene_id": 2,
+        "im_id": 611,
+        "targets": 6,
+        "base_pose_ms": 5.871007218956947,
+        "refiner_ms": 296.5345587581396,
+        "pose_ms": 302.40556597709656,
+        "with_detection_record_ms": 380.0409169634804
+      },
+      {
+        "scene_id": 2,
+        "im_id": 615,
+        "targets": 7,
+        "base_pose_ms": 6.283828988671303,
+        "refiner_ms": 284.47249718010426,
+        "pose_ms": 290.75632616877556,
+        "with_detection_record_ms": 377.69077613484114
+      },
+      {
+        "scene_id": 2,
+        "im_id": 625,
+        "targets": 6,
+        "base_pose_ms": 5.814692005515099,
+        "refiner_ms": 246.30263820290565,
+        "pose_ms": 252.11733020842075,
+        "with_detection_record_ms": 329.00663011241704
+      },
+      {
+        "scene_id": 2,
+        "im_id": 642,
+        "targets": 8,
+        "base_pose_ms": 6.542142480611801,
+        "refiner_ms": 324.6774598956108,
+        "pose_ms": 331.2196023762226,
+        "with_detection_record_ms": 408.8594923960045
+      },
+      {
+        "scene_id": 2,
+        "im_id": 648,
+        "targets": 6,
+        "base_pose_ms": 5.839038640260696,
+        "refiner_ms": 243.62871050834656,
+        "pose_ms": 249.46774914860725,
+        "with_detection_record_ms": 329.1590651497245
+      },
+      {
+        "scene_id": 2,
+        "im_id": 649,
+        "targets": 7,
+        "base_pose_ms": 6.32045604288578,
+        "refiner_ms": 287.1618289500475,
+        "pose_ms": 293.4822849929333,
+        "with_detection_record_ms": 373.72284301090986
+      },
+      {
+        "scene_id": 2,
+        "im_id": 650,
+        "targets": 6,
+        "base_pose_ms": 6.166031584143639,
+        "refiner_ms": 245.5512471497059,
+        "pose_ms": 251.71727873384953,
+        "with_detection_record_ms": 327.6075928006321
+      },
+      {
+        "scene_id": 2,
+        "im_id": 652,
+        "targets": 7,
+        "base_pose_ms": 6.340533494949341,
+        "refiner_ms": 279.8231579363346,
+        "pose_ms": 286.16369143128395,
+        "with_detection_record_ms": 361.8415034143254
+      },
+      {
+        "scene_id": 2,
+        "im_id": 667,
+        "targets": 7,
+        "base_pose_ms": 6.3175782561302185,
+        "refiner_ms": 278.6535266786814,
+        "pose_ms": 284.9711049348116,
+        "with_detection_record_ms": 363.1558599881828
+      },
+      {
+        "scene_id": 2,
+        "im_id": 669,
+        "targets": 8,
+        "base_pose_ms": 6.676560267806053,
+        "refiner_ms": 323.9477686583996,
+        "pose_ms": 330.62432892620564,
+        "with_detection_record_ms": 413.24720496777445
+      },
+      {
+        "scene_id": 2,
+        "im_id": 679,
+        "targets": 7,
+        "base_pose_ms": 6.300991401076317,
+        "refiner_ms": 281.67983517050743,
+        "pose_ms": 287.98082657158375,
+        "with_detection_record_ms": 366.67747353203595
+      },
+      {
+        "scene_id": 2,
+        "im_id": 691,
+        "targets": 6,
+        "base_pose_ms": 5.865052342414856,
+        "refiner_ms": 246.84643559157848,
+        "pose_ms": 252.71148793399334,
+        "with_detection_record_ms": 336.7214109748602
+      },
+      {
+        "scene_id": 2,
+        "im_id": 695,
+        "targets": 7,
+        "base_pose_ms": 6.319891661405563,
+        "refiner_ms": 284.052612259984,
+        "pose_ms": 290.3725039213896,
+        "with_detection_record_ms": 366.39848188497126
+      },
+      {
+        "scene_id": 2,
+        "im_id": 703,
+        "targets": 8,
+        "base_pose_ms": 6.4771585166454315,
+        "refiner_ms": 320.24739868938923,
+        "pose_ms": 326.72455720603466,
+        "with_detection_record_ms": 401.8536302028224
+      },
+      {
+        "scene_id": 2,
+        "im_id": 708,
+        "targets": 8,
+        "base_pose_ms": 6.458090618252754,
+        "refiner_ms": 324.5668224990368,
+        "pose_ms": 331.02491311728954,
+        "with_detection_record_ms": 407.54600218497217
+      },
+      {
+        "scene_id": 2,
+        "im_id": 711,
+        "targets": 8,
+        "base_pose_ms": 6.4504723995924,
+        "refiner_ms": 322.4447797983885,
+        "pose_ms": 328.8952521979809,
+        "with_detection_record_ms": 410.1215632399544
+      },
+      {
+        "scene_id": 2,
+        "im_id": 727,
+        "targets": 7,
+        "base_pose_ms": 6.1936285346746445,
+        "refiner_ms": 279.3616261333227,
+        "pose_ms": 285.55525466799736,
+        "with_detection_record_ms": 364.5492006326094
+      },
+      {
+        "scene_id": 2,
+        "im_id": 736,
+        "targets": 7,
+        "base_pose_ms": 6.149761378765106,
+        "refiner_ms": 321.77639193832874,
+        "pose_ms": 327.92615331709385,
+        "with_detection_record_ms": 412.11231832858175
+      },
+      {
+        "scene_id": 2,
+        "im_id": 737,
+        "targets": 7,
+        "base_pose_ms": 6.159927695989609,
+        "refiner_ms": 286.4112611860037,
+        "pose_ms": 292.5711888819933,
+        "with_detection_record_ms": 375.10571884922683
+      },
+      {
+        "scene_id": 2,
+        "im_id": 739,
+        "targets": 7,
+        "base_pose_ms": 6.162146106362343,
+        "refiner_ms": 286.86530888080597,
+        "pose_ms": 293.0274549871683,
+        "with_detection_record_ms": 372.5796900689602
+      },
+      {
+        "scene_id": 2,
+        "im_id": 740,
+        "targets": 8,
+        "base_pose_ms": 6.470048800110817,
+        "refiner_ms": 320.6802047789097,
+        "pose_ms": 327.1502535790205,
+        "with_detection_record_ms": 404.98505055438727
+      },
+      {
+        "scene_id": 2,
+        "im_id": 750,
+        "targets": 8,
+        "base_pose_ms": 6.5315477550029755,
+        "refiner_ms": 323.3523014932871,
+        "pose_ms": 329.88384924829006,
+        "with_detection_record_ms": 406.4185132738203
+      },
+      {
+        "scene_id": 2,
+        "im_id": 754,
+        "targets": 8,
+        "base_pose_ms": 6.461299955844879,
+        "refiner_ms": 322.17556051909924,
+        "pose_ms": 328.6368604749441,
+        "with_detection_record_ms": 408.6052085040137
+      },
+      {
+        "scene_id": 2,
+        "im_id": 756,
+        "targets": 7,
+        "base_pose_ms": 6.209762766957283,
+        "refiner_ms": 280.0224609673023,
+        "pose_ms": 286.2322237342596,
+        "with_detection_record_ms": 373.54123778641224
+      },
+      {
+        "scene_id": 2,
+        "im_id": 757,
+        "targets": 7,
+        "base_pose_ms": 6.183722987771034,
+        "refiner_ms": 282.07463026046753,
+        "pose_ms": 288.25835324823856,
+        "with_detection_record_ms": 369.939019321464
+      },
+      {
+        "scene_id": 2,
+        "im_id": 758,
+        "targets": 7,
+        "base_pose_ms": 6.185542792081833,
+        "refiner_ms": 288.35922479629517,
+        "pose_ms": 294.544767588377,
+        "with_detection_record_ms": 373.6726156203076
+      },
+      {
+        "scene_id": 2,
+        "im_id": 761,
+        "targets": 7,
+        "base_pose_ms": 6.158605217933655,
+        "refiner_ms": 280.85692785680294,
+        "pose_ms": 287.0155330747366,
+        "with_detection_record_ms": 369.5616761688143
+      },
+      {
+        "scene_id": 2,
+        "im_id": 762,
+        "targets": 7,
+        "base_pose_ms": 6.187651306390762,
+        "refiner_ms": 285.65923497080803,
+        "pose_ms": 291.8468862771988,
+        "with_detection_record_ms": 374.04244928620756
+      },
+      {
+        "scene_id": 2,
+        "im_id": 764,
+        "targets": 7,
+        "base_pose_ms": 6.1491429805755615,
+        "refiner_ms": 285.40681302547455,
+        "pose_ms": 291.5559560060501,
+        "with_detection_record_ms": 380.37237396929413
+      },
+      {
+        "scene_id": 2,
+        "im_id": 768,
+        "targets": 8,
+        "base_pose_ms": 6.45584799349308,
+        "refiner_ms": 320.81951200962067,
+        "pose_ms": 327.27536000311375,
+        "with_detection_record_ms": 412.5550000462681
+      },
+      {
+        "scene_id": 2,
+        "im_id": 769,
+        "targets": 8,
+        "base_pose_ms": 6.451243534684181,
+        "refiner_ms": 325.7033694535494,
+        "pose_ms": 332.15461298823357,
+        "with_detection_record_ms": 422.7095980895683
+      },
+      {
+        "scene_id": 2,
+        "im_id": 770,
+        "targets": 7,
+        "base_pose_ms": 6.212526932358742,
+        "refiner_ms": 284.80521589517593,
+        "pose_ms": 291.0177428275347,
+        "with_detection_record_ms": 368.3926968369633
+      },
+      {
+        "scene_id": 2,
+        "im_id": 773,
+        "targets": 8,
+        "base_pose_ms": 6.462505087256432,
+        "refiner_ms": 316.4950031787157,
+        "pose_ms": 322.95750826597214,
+        "with_detection_record_ms": 399.9757112469524
+      },
+      {
+        "scene_id": 2,
+        "im_id": 775,
+        "targets": 8,
+        "base_pose_ms": 6.458288058638573,
+        "refiner_ms": 383.68071243166924,
+        "pose_ms": 390.1390004903078,
+        "with_detection_record_ms": 469.8270024964586
+      },
+      {
+        "scene_id": 2,
+        "im_id": 785,
+        "targets": 8,
+        "base_pose_ms": 6.496667861938477,
+        "refiner_ms": 325.6675284355879,
+        "pose_ms": 332.16419629752636,
+        "with_detection_record_ms": 419.5356883574277
+      },
+      {
+        "scene_id": 2,
+        "im_id": 788,
+        "targets": 6,
+        "base_pose_ms": 5.79804927110672,
+        "refiner_ms": 248.18032421171665,
+        "pose_ms": 253.97837348282337,
+        "with_detection_record_ms": 330.18931944388896
+      },
+      {
+        "scene_id": 2,
+        "im_id": 791,
+        "targets": 8,
+        "base_pose_ms": 6.524616852402687,
+        "refiner_ms": 319.27637942135334,
+        "pose_ms": 325.800996273756,
+        "with_detection_record_ms": 401.00693330168724
+      },
+      {
+        "scene_id": 2,
+        "im_id": 794,
+        "targets": 7,
+        "base_pose_ms": 6.301717832684517,
+        "refiner_ms": 286.9998663663864,
+        "pose_ms": 293.30158419907093,
+        "with_detection_record_ms": 371.9444602029398
+      },
+      {
+        "scene_id": 2,
+        "im_id": 801,
+        "targets": 8,
+        "base_pose_ms": 6.630284711718559,
+        "refiner_ms": 322.2716171294451,
+        "pose_ms": 328.90190184116364,
+        "with_detection_record_ms": 409.9613097496331
+      },
+      {
+        "scene_id": 2,
+        "im_id": 803,
+        "targets": 8,
+        "base_pose_ms": 6.503293290734291,
+        "refiner_ms": 318.9196363091469,
+        "pose_ms": 325.4229295998812,
+        "with_detection_record_ms": 406.5944895846769
+      },
+      {
+        "scene_id": 2,
+        "im_id": 804,
+        "targets": 8,
+        "base_pose_ms": 6.511727347970009,
+        "refiner_ms": 318.63975524902344,
+        "pose_ms": 325.15148259699345,
+        "with_detection_record_ms": 402.4200065759942
+      },
+      {
+        "scene_id": 2,
+        "im_id": 808,
+        "targets": 8,
+        "base_pose_ms": 6.519744172692299,
+        "refiner_ms": 322.8113315999508,
+        "pose_ms": 329.3310757726431,
+        "with_detection_record_ms": 405.7158187497407
+      },
+      {
+        "scene_id": 2,
+        "im_id": 809,
+        "targets": 7,
+        "base_pose_ms": 6.189294159412384,
+        "refiner_ms": 284.06876139342785,
+        "pose_ms": 290.25805555284023,
+        "with_detection_record_ms": 367.15680453926325
+      },
+      {
+        "scene_id": 2,
+        "im_id": 819,
+        "targets": 8,
+        "base_pose_ms": 6.5165311098098755,
+        "refiner_ms": 322.71113991737366,
+        "pose_ms": 329.22767102718353,
+        "with_detection_record_ms": 406.2526469351724
+      },
+      {
+        "scene_id": 2,
+        "im_id": 821,
+        "targets": 8,
+        "base_pose_ms": 6.493160501122475,
+        "refiner_ms": 319.00641694664955,
+        "pose_ms": 325.499577447772,
+        "with_detection_record_ms": 403.0118794180453
+      },
+      {
+        "scene_id": 2,
+        "im_id": 828,
+        "targets": 8,
+        "base_pose_ms": 6.482133641839027,
+        "refiner_ms": 325.9750008583069,
+        "pose_ms": 332.4571345001459,
+        "with_detection_record_ms": 408.0444985302165
+      },
+      {
+        "scene_id": 2,
+        "im_id": 837,
+        "targets": 8,
+        "base_pose_ms": 6.503798067569733,
+        "refiner_ms": 323.49041290581226,
+        "pose_ms": 329.994210973382,
+        "with_detection_record_ms": 410.59408499859273
+      },
+      {
+        "scene_id": 2,
+        "im_id": 840,
+        "targets": 7,
+        "base_pose_ms": 6.227690726518631,
+        "refiner_ms": 278.6002364009619,
+        "pose_ms": 284.8279271274805,
+        "with_detection_record_ms": 369.5028321817517
+      },
+      {
+        "scene_id": 2,
+        "im_id": 844,
+        "targets": 8,
+        "base_pose_ms": 6.561798974871635,
+        "refiner_ms": 378.4237075597048,
+        "pose_ms": 384.9855065345764,
+        "with_detection_record_ms": 463.3013386046514
+      },
+      {
+        "scene_id": 2,
+        "im_id": 850,
+        "targets": 6,
+        "base_pose_ms": 5.760423839092255,
+        "refiner_ms": 246.95163033902645,
+        "pose_ms": 252.7120541781187,
+        "with_detection_record_ms": 340.3377141803503
+      },
+      {
+        "scene_id": 2,
+        "im_id": 856,
+        "targets": 8,
+        "base_pose_ms": 6.51434063911438,
+        "refiner_ms": 322.8839710354805,
+        "pose_ms": 329.3983116745949,
+        "with_detection_record_ms": 410.3607676224783
+      },
+      {
+        "scene_id": 2,
+        "im_id": 867,
+        "targets": 7,
+        "base_pose_ms": 6.1967335641384125,
+        "refiner_ms": 285.83793342113495,
+        "pose_ms": 292.03466698527336,
+        "with_detection_record_ms": 372.9069749824703
+      },
+      {
+        "scene_id": 2,
+        "im_id": 871,
+        "targets": 7,
+        "base_pose_ms": 6.245680153369904,
+        "refiner_ms": 281.22865967452526,
+        "pose_ms": 287.47433982789516,
+        "with_detection_record_ms": 364.58641989156604
+      },
+      {
+        "scene_id": 2,
+        "im_id": 877,
+        "targets": 7,
+        "base_pose_ms": 6.157895550131798,
+        "refiner_ms": 284.5397721976042,
+        "pose_ms": 290.697667747736,
+        "with_detection_record_ms": 382.45374080725014
+      },
+      {
+        "scene_id": 2,
+        "im_id": 883,
+        "targets": 7,
+        "base_pose_ms": 6.17489218711853,
+        "refiner_ms": 283.40144641697407,
+        "pose_ms": 289.5763386040926,
+        "with_detection_record_ms": 372.1662845928222
+      },
+      {
+        "scene_id": 2,
+        "im_id": 886,
+        "targets": 7,
+        "base_pose_ms": 6.193654611706734,
+        "refiner_ms": 278.9226956665516,
+        "pose_ms": 285.1163502782583,
+        "with_detection_record_ms": 364.25206426065415
+      },
+      {
+        "scene_id": 2,
+        "im_id": 894,
+        "targets": 6,
+        "base_pose_ms": 5.811743438243866,
+        "refiner_ms": 242.51370690762997,
+        "pose_ms": 248.32545034587383,
+        "with_detection_record_ms": 331.0107453726232
+      },
+      {
+        "scene_id": 2,
+        "im_id": 902,
+        "targets": 7,
+        "base_pose_ms": 6.214434280991554,
+        "refiner_ms": 287.0989106595516,
+        "pose_ms": 293.3133449405432,
+        "with_detection_record_ms": 368.96754696499556
+      },
+      {
+        "scene_id": 2,
+        "im_id": 903,
+        "targets": 8,
+        "base_pose_ms": 6.554523482918739,
+        "refiner_ms": 318.77137534320354,
+        "pose_ms": 325.3258988261223,
+        "with_detection_record_ms": 401.62775584030896
+      },
+      {
+        "scene_id": 2,
+        "im_id": 904,
+        "targets": 8,
+        "base_pose_ms": 6.610497832298279,
+        "refiner_ms": 324.5050609111786,
+        "pose_ms": 331.11555874347687,
+        "with_detection_record_ms": 406.5053027588874
+      },
+      {
+        "scene_id": 2,
+        "im_id": 907,
+        "targets": 8,
+        "base_pose_ms": 6.586631760001183,
+        "refiner_ms": 318.7675476074219,
+        "pose_ms": 325.35417936742306,
+        "with_detection_record_ms": 409.4423314090818
+      },
+      {
+        "scene_id": 2,
+        "im_id": 909,
+        "targets": 8,
+        "base_pose_ms": 6.625492125749588,
+        "refiner_ms": 324.68027621507645,
+        "pose_ms": 331.30576834082603,
+        "with_detection_record_ms": 421.3413983816281
+      },
+      {
+        "scene_id": 2,
+        "im_id": 918,
+        "targets": 7,
+        "base_pose_ms": 6.243551149964333,
+        "refiner_ms": 286.7659442126751,
+        "pose_ms": 293.0094953626394,
+        "with_detection_record_ms": 369.6909872815013
+      },
+      {
+        "scene_id": 2,
+        "im_id": 925,
+        "targets": 5,
+        "base_pose_ms": 5.727631971240044,
+        "refiner_ms": 206.24126307666302,
+        "pose_ms": 211.96889504790306,
+        "with_detection_record_ms": 291.42280702944845
+      },
+      {
+        "scene_id": 2,
+        "im_id": 934,
+        "targets": 6,
+        "base_pose_ms": 5.858995020389557,
+        "refiner_ms": 242.27637983858585,
+        "pose_ms": 248.1353748589754,
+        "with_detection_record_ms": 327.41386792622507
+      },
+      {
+        "scene_id": 2,
+        "im_id": 942,
+        "targets": 6,
+        "base_pose_ms": 5.878906697034836,
+        "refiner_ms": 272.2754757851362,
+        "pose_ms": 278.15438248217106,
+        "with_detection_record_ms": 360.81782553810626
+      },
+      {
+        "scene_id": 2,
+        "im_id": 952,
+        "targets": 6,
+        "base_pose_ms": 5.817836150527,
+        "refiner_ms": 246.39950320124626,
+        "pose_ms": 252.21733935177326,
+        "with_detection_record_ms": 336.64221432991326
+      },
+      {
+        "scene_id": 2,
+        "im_id": 956,
+        "targets": 6,
+        "base_pose_ms": 5.819482728838921,
+        "refiner_ms": 247.73408845067024,
+        "pose_ms": 253.55357117950916,
+        "with_detection_record_ms": 331.1669141985476
+      },
+      {
+        "scene_id": 2,
+        "im_id": 961,
+        "targets": 5,
+        "base_pose_ms": 5.699867382645607,
+        "refiner_ms": 208.22890102863312,
+        "pose_ms": 213.92876841127872,
+        "with_detection_record_ms": 290.87705141864717
+      },
+      {
+        "scene_id": 2,
+        "im_id": 968,
+        "targets": 6,
+        "base_pose_ms": 5.867654457688332,
+        "refiner_ms": 244.3359326571226,
+        "pose_ms": 250.20358711481094,
+        "with_detection_record_ms": 334.0547231491655
+      },
+      {
+        "scene_id": 2,
+        "im_id": 969,
+        "targets": 6,
+        "base_pose_ms": 5.816178396344185,
+        "refiner_ms": 245.36759965121746,
+        "pose_ms": 251.18377804756165,
+        "with_detection_record_ms": 339.3622679868713
+      },
+      {
+        "scene_id": 2,
+        "im_id": 972,
+        "targets": 6,
+        "base_pose_ms": 5.854751914739609,
+        "refiner_ms": 248.4925277531147,
+        "pose_ms": 254.3472796678543,
+        "with_detection_record_ms": 339.66716669965535
+      },
+      {
+        "scene_id": 2,
+        "im_id": 982,
+        "targets": 6,
+        "base_pose_ms": 5.883021280169487,
+        "refiner_ms": 243.1837935000658,
+        "pose_ms": 249.0668147802353,
+        "with_detection_record_ms": 333.42180878389627
+      },
+      {
+        "scene_id": 2,
+        "im_id": 984,
+        "targets": 6,
+        "base_pose_ms": 5.885740742087364,
+        "refiner_ms": 241.68932624161243,
+        "pose_ms": 247.5750669836998,
+        "with_detection_record_ms": 324.7003830038011
+      },
+      {
+        "scene_id": 2,
+        "im_id": 991,
+        "targets": 6,
+        "base_pose_ms": 5.828594788908958,
+        "refiner_ms": 241.83912575244904,
+        "pose_ms": 247.667720541358,
+        "with_detection_record_ms": 334.7578744869679
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1001,
+        "targets": 6,
+        "base_pose_ms": 5.901863798499107,
+        "refiner_ms": 245.72879076004028,
+        "pose_ms": 251.6306545585394,
+        "with_detection_record_ms": 328.62562348600477
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1012,
+        "targets": 8,
+        "base_pose_ms": 6.473630666732788,
+        "refiner_ms": 317.90205277502537,
+        "pose_ms": 324.37568344175816,
+        "with_detection_record_ms": 399.9402754707262
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1038,
+        "targets": 7,
+        "base_pose_ms": 6.2137264758348465,
+        "refiner_ms": 286.16788052022457,
+        "pose_ms": 292.3816069960594,
+        "with_detection_record_ms": 368.2796029606834
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1050,
+        "targets": 8,
+        "base_pose_ms": 6.520207971334457,
+        "refiner_ms": 323.17035272717476,
+        "pose_ms": 329.6905606985092,
+        "with_detection_record_ms": 410.8056217664853
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1057,
+        "targets": 7,
+        "base_pose_ms": 6.165575236082077,
+        "refiner_ms": 283.3755314350128,
+        "pose_ms": 289.5411066710949,
+        "with_detection_record_ms": 364.98436762485653
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1061,
+        "targets": 7,
+        "base_pose_ms": 6.214579567313194,
+        "refiner_ms": 284.7248334437609,
+        "pose_ms": 290.93941301107407,
+        "with_detection_record_ms": 374.77107904851437
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1069,
+        "targets": 7,
+        "base_pose_ms": 6.172491237521172,
+        "refiner_ms": 284.88445468246937,
+        "pose_ms": 291.05694591999054,
+        "with_detection_record_ms": 367.4841659376398
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1071,
+        "targets": 8,
+        "base_pose_ms": 6.467463448643684,
+        "refiner_ms": 316.3625281304121,
+        "pose_ms": 322.8299915790558,
+        "with_detection_record_ms": 403.86015258263797
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1087,
+        "targets": 7,
+        "base_pose_ms": 6.158711388707161,
+        "refiner_ms": 317.33134016394615,
+        "pose_ms": 323.4900515526533,
+        "with_detection_record_ms": 416.3024395238608
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1098,
+        "targets": 8,
+        "base_pose_ms": 6.5108295530080795,
+        "refiner_ms": 325.24824514985085,
+        "pose_ms": 331.7590747028589,
+        "with_detection_record_ms": 408.80225563887507
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1099,
+        "targets": 8,
+        "base_pose_ms": 6.4906831830739975,
+        "refiner_ms": 325.3871724009514,
+        "pose_ms": 331.8778555840254,
+        "with_detection_record_ms": 408.8448785478249
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1103,
+        "targets": 8,
+        "base_pose_ms": 6.508516147732735,
+        "refiner_ms": 323.47154431045055,
+        "pose_ms": 329.9800604581833,
+        "with_detection_record_ms": 406.0161263914779
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1107,
+        "targets": 8,
+        "base_pose_ms": 6.53860904276371,
+        "refiner_ms": 322.4474657326937,
+        "pose_ms": 328.9860747754574,
+        "with_detection_record_ms": 405.04567488096654
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1117,
+        "targets": 7,
+        "base_pose_ms": 6.205417215824127,
+        "refiner_ms": 284.94678251445293,
+        "pose_ms": 291.15219973027706,
+        "with_detection_record_ms": 382.9580247402191
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1123,
+        "targets": 7,
+        "base_pose_ms": 6.174251437187195,
+        "refiner_ms": 279.62930127978325,
+        "pose_ms": 285.80355271697044,
+        "with_detection_record_ms": 363.1434577982873
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1131,
+        "targets": 8,
+        "base_pose_ms": 6.588604301214218,
+        "refiner_ms": 316.4765350520611,
+        "pose_ms": 323.0651393532753,
+        "with_detection_record_ms": 409.36121833510697
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1144,
+        "targets": 7,
+        "base_pose_ms": 6.24874047935009,
+        "refiner_ms": 282.23130479454994,
+        "pose_ms": 288.48004527390003,
+        "with_detection_record_ms": 367.5066332798451
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1148,
+        "targets": 7,
+        "base_pose_ms": 6.314016878604889,
+        "refiner_ms": 280.82272596657276,
+        "pose_ms": 287.13674284517765,
+        "with_detection_record_ms": 367.85741278436035
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1151,
+        "targets": 6,
+        "base_pose_ms": 5.84285706281662,
+        "refiner_ms": 245.8110973238945,
+        "pose_ms": 251.65395438671112,
+        "with_detection_record_ms": 329.52652231324464
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1157,
+        "targets": 7,
+        "base_pose_ms": 6.244910880923271,
+        "refiner_ms": 283.384844660759,
+        "pose_ms": 289.62975554168224,
+        "with_detection_record_ms": 365.0335845304653
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1168,
+        "targets": 7,
+        "base_pose_ms": 6.263097748160362,
+        "refiner_ms": 280.8177229017019,
+        "pose_ms": 287.0808206498623,
+        "with_detection_record_ms": 364.2733015585691
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1169,
+        "targets": 6,
+        "base_pose_ms": 5.872804671525955,
+        "refiner_ms": 247.46235273778439,
+        "pose_ms": 253.33515740931034,
+        "with_detection_record_ms": 329.4682673877105
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1176,
+        "targets": 4,
+        "base_pose_ms": 5.531784147024155,
+        "refiner_ms": 173.21683652698994,
+        "pose_ms": 178.7486206740141,
+        "with_detection_record_ms": 260.2540757507086
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1180,
+        "targets": 7,
+        "base_pose_ms": 6.297605112195015,
+        "refiner_ms": 284.9440146237612,
+        "pose_ms": 291.2416197359562,
+        "with_detection_record_ms": 371.27750378567725
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1199,
+        "targets": 6,
+        "base_pose_ms": 5.8639515191316605,
+        "refiner_ms": 242.7736595273018,
+        "pose_ms": 248.63761104643345,
+        "with_detection_record_ms": 342.6968810381368
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1212,
+        "targets": 7,
+        "base_pose_ms": 6.287487223744392,
+        "refiner_ms": 311.8548393249512,
+        "pose_ms": 318.14232654869556,
+        "with_detection_record_ms": 393.8465085811913
+      }
+    ]
+  }
+}

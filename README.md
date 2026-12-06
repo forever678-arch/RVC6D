@@ -177,6 +177,8 @@ These values are from the reference RTX 5090 runs with BOP23 default detections.
 
 ## Reference results
 
+[Download the RTX 5090 benchmark JSON reports](RESULTS.md) for the shared, per-object, and FoundationPose configurations.
+
 The revised RVC6D-SM model has approximately **2.45 M parameters** and **4.05 GFLOPs per 128 × 128 object crop** under the PyTorch profiler convention. These reference figures are from the RTX 5090 comparison runs using BOP23 default detections. The included evaluator can reproduce the protocol on a new installation.
 
 | Dataset | BOP19 AR (%) | Pose latency (ms/image) | With detection record (ms/image) |

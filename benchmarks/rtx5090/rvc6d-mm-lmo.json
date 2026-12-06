@@ -1,0 +1,3644 @@
+{
+  "model": {
+    "variant": "RVC6D-MM",
+    "pose_checkpoint": "checkpoints/rvc6d_lmo_mm/"
+  },
+  "dataset": "LM-O",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "protocol": "BOP19 localization of seen objects",
+  "target_list": "data/lmo/test_targets_bop19.json",
+  "images": 200,
+  "official_targets": 1445,
+  "predictions": 1445,
+  "detections": {
+    "source": "BOP23 GDRNPPDet-PBRReal",
+    "boxes": "data/detections/lmo.json",
+    "runtime": "Per-image detection time from the supplied file."
+  },
+  "accuracy_percent": {
+    "AR": 71.14717416378315,
+    "AR_VSD": 56.036678200692045,
+    "AR_MSSD": 76.06920415224914,
+    "AR_MSPD": 81.33564013840831
+  },
+  "complexity": {
+    "parameters": 2448407,
+    "parameters_M": 2.448407,
+    "parameter_scope": "one object-specific pose model",
+    "forward_gflops_per_target": 4.05174193,
+    "input_size": 128,
+    "num_points": 1024,
+    "gflops_source": "separate single-crop PyTorch forward profile of the RVC6D pose network",
+    "object_checkpoints": 8
+  },
+  "timing": {
+    "unit": "ms/image",
+    "pose_stage": "From decoded RGB-D and detections to restored poses. Includes preprocessing, transfers, inference, decoding, and any external refinement.",
+    "detection_inclusive": "Pose-stage latency plus the recorded detector time.",
+    "reference_repeat": 1,
+    "mean_pose_ms_per_image": 24.929082486778498,
+    "mean_with_detection_record_ms_per_image": 106.49912898719776,
+    "per_image": [
+      {
+        "scene_id": 2,
+        "im_id": 3,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.5891417860984802,
+        "pose_ms": 28.20972166955471,
+        "with_detection_record_ms": 213.2191057316959
+      },
+      {
+        "scene_id": 2,
+        "im_id": 8,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2031849473714828,
+        "pose_ms": 27.624640613794327,
+        "with_detection_record_ms": 128.1761216232553
+      },
+      {
+        "scene_id": 2,
+        "im_id": 17,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.287311315536499,
+        "pose_ms": 27.233602479100227,
+        "with_detection_record_ms": 103.39080553967506
+      },
+      {
+        "scene_id": 2,
+        "im_id": 27,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1724624782800674,
+        "pose_ms": 24.248553439974785,
+        "with_detection_record_ms": 103.06006541941315
+      },
+      {
+        "scene_id": 2,
+        "im_id": 36,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2368671596050262,
+        "pose_ms": 24.310244247317314,
+        "with_detection_record_ms": 104.10976223647594
+      },
+      {
+        "scene_id": 2,
+        "im_id": 38,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1579375714063644,
+        "pose_ms": 24.225439876317978,
+        "with_detection_record_ms": 105.2913588937372
+      },
+      {
+        "scene_id": 2,
+        "im_id": 39,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.5016011893749237,
+        "pose_ms": 24.217475205659866,
+        "with_detection_record_ms": 107.04905213788152
+      },
+      {
+        "scene_id": 2,
+        "im_id": 41,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1710040271282196,
+        "pose_ms": 24.27521161735058,
+        "with_detection_record_ms": 135.14728960581124
+      },
+      {
+        "scene_id": 2,
+        "im_id": 47,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.4911089092493057,
+        "pose_ms": 27.567338198423386,
+        "with_detection_record_ms": 102.91608225088567
+      },
+      {
+        "scene_id": 2,
+        "im_id": 58,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1998694390058517,
+        "pose_ms": 27.601640671491623,
+        "with_detection_record_ms": 107.50880267005414
+      },
+      {
+        "scene_id": 2,
+        "im_id": 61,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3229846954345703,
+        "pose_ms": 27.283504605293274,
+        "with_detection_record_ms": 106.4715456450358
+      },
+      {
+        "scene_id": 2,
+        "im_id": 62,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.209469512104988,
+        "pose_ms": 24.28336814045906,
+        "with_detection_record_ms": 102.13010618463159
+      },
+      {
+        "scene_id": 2,
+        "im_id": 64,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2640450149774551,
+        "pose_ms": 23.951278999447823,
+        "with_detection_record_ms": 99.72880594432354
+      },
+      {
+        "scene_id": 2,
+        "im_id": 65,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1689942330121994,
+        "pose_ms": 24.27683398127556,
+        "with_detection_record_ms": 105.90865090489388
+      },
+      {
+        "scene_id": 2,
+        "im_id": 69,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.257140189409256,
+        "pose_ms": 27.24655531346798,
+        "with_detection_record_ms": 117.93258727993816
+      },
+      {
+        "scene_id": 2,
+        "im_id": 72,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.184919849038124,
+        "pose_ms": 24.295257404446602,
+        "with_detection_record_ms": 104.53807737212628
+      },
+      {
+        "scene_id": 2,
+        "im_id": 79,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3626907020807266,
+        "pose_ms": 27.352677658200264,
+        "with_detection_record_ms": 103.41418161988258
+      },
+      {
+        "scene_id": 2,
+        "im_id": 89,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1941120028495789,
+        "pose_ms": 27.530649676918983,
+        "with_detection_record_ms": 103.77543768845499
+      },
+      {
+        "scene_id": 2,
+        "im_id": 96,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2666843831539154,
+        "pose_ms": 27.240796014666557,
+        "with_detection_record_ms": 104.91395799908787
+      },
+      {
+        "scene_id": 2,
+        "im_id": 97,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.184910535812378,
+        "pose_ms": 24.264276027679443,
+        "with_detection_record_ms": 101.82854405138642
+      },
+      {
+        "scene_id": 2,
+        "im_id": 102,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2681838124990463,
+        "pose_ms": 27.264202013611794,
+        "with_detection_record_ms": 104.10783695988357
+      },
+      {
+        "scene_id": 2,
+        "im_id": 107,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1441484093666077,
+        "pose_ms": 27.563119307160378,
+        "with_detection_record_ms": 117.47447331435978
+      },
+      {
+        "scene_id": 2,
+        "im_id": 110,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2549925595521927,
+        "pose_ms": 27.193114161491394,
+        "with_detection_record_ms": 105.25154019705951
+      },
+      {
+        "scene_id": 2,
+        "im_id": 115,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.1608544737100601,
+        "pose_ms": 20.951148122549057,
+        "with_detection_record_ms": 100.2982280915603
+      },
+      {
+        "scene_id": 2,
+        "im_id": 119,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.314232125878334,
+        "pose_ms": 27.24885195493698,
+        "with_detection_record_ms": 105.46198894735426
+      },
+      {
+        "scene_id": 2,
+        "im_id": 124,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1941399425268173,
+        "pose_ms": 27.6180449873209,
+        "with_detection_record_ms": 106.49038094561547
+      },
+      {
+        "scene_id": 2,
+        "im_id": 126,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.4310330152511597,
+        "pose_ms": 27.455125004053116,
+        "with_detection_record_ms": 112.69794497638941
+      },
+      {
+        "scene_id": 2,
+        "im_id": 136,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1826716363430023,
+        "pose_ms": 27.6383925229311,
+        "with_detection_record_ms": 102.85188257694244
+      },
+      {
+        "scene_id": 2,
+        "im_id": 153,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2545157223939896,
+        "pose_ms": 20.68543992936611,
+        "with_detection_record_ms": 96.36961400974542
+      },
+      {
+        "scene_id": 2,
+        "im_id": 156,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3932641595602036,
+        "pose_ms": 24.55245330929756,
+        "with_detection_record_ms": 126.61857320927083
+      },
+      {
+        "scene_id": 2,
+        "im_id": 162,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.216307282447815,
+        "pose_ms": 23.880021646618843,
+        "with_detection_record_ms": 102.1132676396519
+      },
+      {
+        "scene_id": 2,
+        "im_id": 166,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.189298927783966,
+        "pose_ms": 24.28981103003025,
+        "with_detection_record_ms": 106.87426500953734
+      },
+      {
+        "scene_id": 2,
+        "im_id": 175,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3078078627586365,
+        "pose_ms": 27.29959972202778,
+        "with_detection_record_ms": 114.00588974356651
+      },
+      {
+        "scene_id": 2,
+        "im_id": 176,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.209702342748642,
+        "pose_ms": 27.58818492293358,
+        "with_detection_record_ms": 112.72033688146621
+      },
+      {
+        "scene_id": 2,
+        "im_id": 178,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2149345129728317,
+        "pose_ms": 20.597632974386215,
+        "with_detection_record_ms": 101.94208798930049
+      },
+      {
+        "scene_id": 2,
+        "im_id": 203,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1807288974523544,
+        "pose_ms": 24.263616651296616,
+        "with_detection_record_ms": 117.12622863706201
+      },
+      {
+        "scene_id": 2,
+        "im_id": 207,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3140253722667694,
+        "pose_ms": 23.973330855369568,
+        "with_detection_record_ms": 102.24578087218106
+      },
+      {
+        "scene_id": 2,
+        "im_id": 217,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2296680361032486,
+        "pose_ms": 24.315020069479942,
+        "with_detection_record_ms": 99.22491002362221
+      },
+      {
+        "scene_id": 2,
+        "im_id": 219,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3432018458843231,
+        "pose_ms": 24.722544476389885,
+        "with_detection_record_ms": 102.22976538352668
+      },
+      {
+        "scene_id": 2,
+        "im_id": 221,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2725256383419037,
+        "pose_ms": 27.763361111283302,
+        "with_detection_record_ms": 104.52783713117242
+      },
+      {
+        "scene_id": 2,
+        "im_id": 224,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3124868273735046,
+        "pose_ms": 23.979466408491135,
+        "with_detection_record_ms": 110.65647238865495
+      },
+      {
+        "scene_id": 2,
+        "im_id": 243,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2069102376699448,
+        "pose_ms": 24.2941714823246,
+        "with_detection_record_ms": 109.96984550729394
+      },
+      {
+        "scene_id": 2,
+        "im_id": 248,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2890659272670746,
+        "pose_ms": 20.66517062485218,
+        "with_detection_record_ms": 95.51780356559902
+      },
+      {
+        "scene_id": 2,
+        "im_id": 249,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1992808431386948,
+        "pose_ms": 24.273516610264778,
+        "with_detection_record_ms": 104.68467662576586
+      },
+      {
+        "scene_id": 2,
+        "im_id": 254,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.305336132645607,
+        "pose_ms": 23.95879663527012,
+        "with_detection_record_ms": 116.44530156627297
+      },
+      {
+        "scene_id": 2,
+        "im_id": 258,
+        "repeat": 1,
+        "targets": 5,
+        "preprocess_ms": 1.1940747499465942,
+        "pose_ms": 17.716459929943085,
+        "with_detection_record_ms": 100.72131385095417
+      },
+      {
+        "scene_id": 2,
+        "im_id": 263,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3083890080451965,
+        "pose_ms": 27.662957087159157,
+        "with_detection_record_ms": 107.56589204538614
+      },
+      {
+        "scene_id": 2,
+        "im_id": 266,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2436732649803162,
+        "pose_ms": 27.62555703520775,
+        "with_detection_record_ms": 128.52021399885416
+      },
+      {
+        "scene_id": 2,
+        "im_id": 268,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3615675270557404,
+        "pose_ms": 27.294831350445747,
+        "with_detection_record_ms": 119.00668125599623
+      },
+      {
+        "scene_id": 2,
+        "im_id": 277,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.643674448132515,
+        "pose_ms": 28.069114312529564,
+        "with_detection_record_ms": 105.23409338202327
+      },
+      {
+        "scene_id": 2,
+        "im_id": 283,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.300375908613205,
+        "pose_ms": 20.66866122186184,
+        "with_detection_record_ms": 104.30053423624486
+      },
+      {
+        "scene_id": 2,
+        "im_id": 307,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2868791818618774,
+        "pose_ms": 27.636798098683357,
+        "with_detection_record_ms": 104.50294509064406
+      },
+      {
+        "scene_id": 2,
+        "im_id": 310,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3280212879180908,
+        "pose_ms": 23.99488352239132,
+        "with_detection_record_ms": 101.56320058740675
+      },
+      {
+        "scene_id": 2,
+        "im_id": 322,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2166760861873627,
+        "pose_ms": 21.031707525253296,
+        "with_detection_record_ms": 99.61988148279488
+      },
+      {
+        "scene_id": 2,
+        "im_id": 326,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.372186467051506,
+        "pose_ms": 20.773354917764664,
+        "with_detection_record_ms": 101.18044691625983
+      },
+      {
+        "scene_id": 2,
+        "im_id": 338,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.4240648597478867,
+        "pose_ms": 24.507299065589905,
+        "with_detection_record_ms": 114.74965699017048
+      },
+      {
+        "scene_id": 2,
+        "im_id": 342,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.497885212302208,
+        "pose_ms": 27.43530087172985,
+        "with_detection_record_ms": 108.08729392010719
+      },
+      {
+        "scene_id": 2,
+        "im_id": 356,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3694372028112411,
+        "pose_ms": 24.443967267870903,
+        "with_detection_record_ms": 102.61618928052485
+      },
+      {
+        "scene_id": 2,
+        "im_id": 362,
+        "repeat": 1,
+        "targets": 5,
+        "preprocess_ms": 1.3517364859580994,
+        "pose_ms": 17.872927710413933,
+        "with_detection_record_ms": 99.13295367732644
+      },
+      {
+        "scene_id": 2,
+        "im_id": 365,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.41947902739048,
+        "pose_ms": 27.7841966599226,
+        "with_detection_record_ms": 123.05002566426992
+      },
+      {
+        "scene_id": 2,
+        "im_id": 368,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.4057457447052002,
+        "pose_ms": 24.073878303170204,
+        "with_detection_record_ms": 103.83216140326113
+      },
+      {
+        "scene_id": 2,
+        "im_id": 387,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.4302711933851242,
+        "pose_ms": 27.792146429419518,
+        "with_detection_record_ms": 106.98536736890674
+      },
+      {
+        "scene_id": 2,
+        "im_id": 389,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3506598770618439,
+        "pose_ms": 20.72957530617714,
+        "with_detection_record_ms": 97.88960532750934
+      },
+      {
+        "scene_id": 2,
+        "im_id": 402,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1858437210321426,
+        "pose_ms": 27.532264590263367,
+        "with_detection_record_ms": 109.45431550499052
+      },
+      {
+        "scene_id": 2,
+        "im_id": 415,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2751761823892593,
+        "pose_ms": 27.193747460842133,
+        "with_detection_record_ms": 102.49275946989655
+      },
+      {
+        "scene_id": 2,
+        "im_id": 417,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2006182223558426,
+        "pose_ms": 27.56221406161785,
+        "with_detection_record_ms": 102.93888405431062
+      },
+      {
+        "scene_id": 2,
+        "im_id": 425,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2331586331129074,
+        "pose_ms": 23.88986200094223,
+        "with_detection_record_ms": 99.51076901052147
+      },
+      {
+        "scene_id": 2,
+        "im_id": 428,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2142881751060486,
+        "pose_ms": 27.562394738197327,
+        "with_detection_record_ms": 112.91208770126104
+      },
+      {
+        "scene_id": 2,
+        "im_id": 434,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2581180781126022,
+        "pose_ms": 27.183404192328453,
+        "with_detection_record_ms": 107.41097119171172
+      },
+      {
+        "scene_id": 2,
+        "im_id": 435,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1820513755083084,
+        "pose_ms": 24.270331487059593,
+        "with_detection_record_ms": 104.65734649915248
+      },
+      {
+        "scene_id": 2,
+        "im_id": 438,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2675803154706955,
+        "pose_ms": 27.193108573555946,
+        "with_detection_record_ms": 106.1184456339106
+      },
+      {
+        "scene_id": 2,
+        "im_id": 442,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1844709515571594,
+        "pose_ms": 24.27719533443451,
+        "with_detection_record_ms": 100.04700336139649
+      },
+      {
+        "scene_id": 2,
+        "im_id": 446,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2854412198066711,
+        "pose_ms": 27.216078713536263,
+        "with_detection_record_ms": 106.31038574501872
+      },
+      {
+        "scene_id": 2,
+        "im_id": 453,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1435914784669876,
+        "pose_ms": 27.51648798584938,
+        "with_detection_record_ms": 107.59654699359089
+      },
+      {
+        "scene_id": 2,
+        "im_id": 473,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2571420520544052,
+        "pose_ms": 27.193332090973854,
+        "with_detection_record_ms": 105.69404310081154
+      },
+      {
+        "scene_id": 2,
+        "im_id": 474,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.223945990204811,
+        "pose_ms": 27.59428508579731,
+        "with_detection_record_ms": 124.80817711912096
+      },
+      {
+        "scene_id": 2,
+        "im_id": 476,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3573244214057922,
+        "pose_ms": 27.326680719852448,
+        "with_detection_record_ms": 109.62211375590414
+      },
+      {
+        "scene_id": 2,
+        "im_id": 477,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1983159929513931,
+        "pose_ms": 27.602532878518105,
+        "with_detection_record_ms": 104.53737084753811
+      },
+      {
+        "scene_id": 2,
+        "im_id": 480,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.327119767665863,
+        "pose_ms": 27.32061594724655,
+        "with_detection_record_ms": 108.80505491513759
+      },
+      {
+        "scene_id": 2,
+        "im_id": 491,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2065339833498,
+        "pose_ms": 27.649831026792526,
+        "with_detection_record_ms": 105.20187800284475
+      },
+      {
+        "scene_id": 2,
+        "im_id": 494,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3211816549301147,
+        "pose_ms": 24.02881719172001,
+        "with_detection_record_ms": 101.72676818910986
+      },
+      {
+        "scene_id": 2,
+        "im_id": 499,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1932868510484695,
+        "pose_ms": 24.327199906110764,
+        "with_detection_record_ms": 101.30416590254754
+      },
+      {
+        "scene_id": 2,
+        "im_id": 501,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.4077704399824142,
+        "pose_ms": 24.105455726385117,
+        "with_detection_record_ms": 114.01580972597003
+      },
+      {
+        "scene_id": 2,
+        "im_id": 503,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2201573699712753,
+        "pose_ms": 27.62417495250702,
+        "with_detection_record_ms": 113.71374991722405
+      },
+      {
+        "scene_id": 2,
+        "im_id": 521,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3036523014307022,
+        "pose_ms": 27.279851958155632,
+        "with_detection_record_ms": 115.00708991661668
+      },
+      {
+        "scene_id": 2,
+        "im_id": 527,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2907590717077255,
+        "pose_ms": 24.427199736237526,
+        "with_detection_record_ms": 99.31656974367797
+      },
+      {
+        "scene_id": 2,
+        "im_id": 529,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3501401990652084,
+        "pose_ms": 24.038610979914665,
+        "with_detection_record_ms": 103.68656495120376
+      },
+      {
+        "scene_id": 2,
+        "im_id": 532,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1872760951519012,
+        "pose_ms": 27.61182375252247,
+        "with_detection_record_ms": 128.39150277432054
+      },
+      {
+        "scene_id": 2,
+        "im_id": 535,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2605451047420502,
+        "pose_ms": 23.9546038210392,
+        "with_detection_record_ms": 107.75042278692126
+      },
+      {
+        "scene_id": 2,
+        "im_id": 540,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2159515172243118,
+        "pose_ms": 24.333931505680084,
+        "with_detection_record_ms": 100.44205246958882
+      },
+      {
+        "scene_id": 2,
+        "im_id": 543,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3343580067157745,
+        "pose_ms": 24.022124707698822,
+        "with_detection_record_ms": 99.44994770921767
+      },
+      {
+        "scene_id": 2,
+        "im_id": 549,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2114383280277252,
+        "pose_ms": 24.33137781918049,
+        "with_detection_record_ms": 107.40555985830724
+      },
+      {
+        "scene_id": 2,
+        "im_id": 560,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3580508530139923,
+        "pose_ms": 27.399396523833275,
+        "with_detection_record_ms": 110.2740855421871
+      },
+      {
+        "scene_id": 2,
+        "im_id": 563,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2585241347551346,
+        "pose_ms": 27.659080922603607,
+        "with_detection_record_ms": 107.5842259451747
+      },
+      {
+        "scene_id": 2,
+        "im_id": 571,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3042762875556946,
+        "pose_ms": 27.275819331407547,
+        "with_detection_record_ms": 104.67731137759984
+      },
+      {
+        "scene_id": 2,
+        "im_id": 575,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1913012713193893,
+        "pose_ms": 24.280766025185585,
+        "with_detection_record_ms": 99.37012405134737
+      },
+      {
+        "scene_id": 2,
+        "im_id": 589,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3411492109298706,
+        "pose_ms": 27.284961193799973,
+        "with_detection_record_ms": 103.1567882746458
+      },
+      {
+        "scene_id": 2,
+        "im_id": 603,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2444276362657547,
+        "pose_ms": 27.645504102110863,
+        "with_detection_record_ms": 106.11511301249266
+      },
+      {
+        "scene_id": 2,
+        "im_id": 607,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3799387961626053,
+        "pose_ms": 24.050479754805565,
+        "with_detection_record_ms": 102.02671377919614
+      },
+      {
+        "scene_id": 2,
+        "im_id": 611,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2715961784124374,
+        "pose_ms": 21.076379343867302,
+        "with_detection_record_ms": 98.71173033025116
+      },
+      {
+        "scene_id": 2,
+        "im_id": 615,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3731308281421661,
+        "pose_ms": 24.05817247927189,
+        "with_detection_record_ms": 110.99262244533747
+      },
+      {
+        "scene_id": 2,
+        "im_id": 625,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2373123317956924,
+        "pose_ms": 21.061956882476807,
+        "with_detection_record_ms": 97.9512567864731
+      },
+      {
+        "scene_id": 2,
+        "im_id": 642,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3667922466993332,
+        "pose_ms": 27.34191343188286,
+        "with_detection_record_ms": 104.98180345166475
+      },
+      {
+        "scene_id": 2,
+        "im_id": 648,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.235414296388626,
+        "pose_ms": 21.053753793239594,
+        "with_detection_record_ms": 100.74506979435682
+      },
+      {
+        "scene_id": 2,
+        "im_id": 649,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.4328435063362122,
+        "pose_ms": 24.118121713399887,
+        "with_detection_record_ms": 104.35867973137647
+      },
+      {
+        "scene_id": 2,
+        "im_id": 650,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3468079268932343,
+        "pose_ms": 21.181553602218628,
+        "with_detection_record_ms": 97.07186766900122
+      },
+      {
+        "scene_id": 2,
+        "im_id": 652,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.4196466654539108,
+        "pose_ms": 24.10755679011345,
+        "with_detection_record_ms": 99.78536877315491
+      },
+      {
+        "scene_id": 2,
+        "im_id": 667,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3236254453659058,
+        "pose_ms": 24.415018036961555,
+        "with_detection_record_ms": 102.59977309033275
+      },
+      {
+        "scene_id": 2,
+        "im_id": 669,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.4783237129449844,
+        "pose_ms": 27.440261095762253,
+        "with_detection_record_ms": 110.06313713733107
+      },
+      {
+        "scene_id": 2,
+        "im_id": 679,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.307375729084015,
+        "pose_ms": 24.442726746201515,
+        "with_detection_record_ms": 103.13937370665371
+      },
+      {
+        "scene_id": 2,
+        "im_id": 691,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3752561062574387,
+        "pose_ms": 20.766720175743103,
+        "with_detection_record_ms": 104.77664321660995
+      },
+      {
+        "scene_id": 2,
+        "im_id": 695,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3271979987621307,
+        "pose_ms": 24.435466155409813,
+        "with_detection_record_ms": 100.4614441189915
+      },
+      {
+        "scene_id": 2,
+        "im_id": 703,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2694355100393295,
+        "pose_ms": 27.232641354203224,
+        "with_detection_record_ms": 102.36171435099095
+      },
+      {
+        "scene_id": 2,
+        "im_id": 708,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1666547507047653,
+        "pose_ms": 27.53211371600628,
+        "with_detection_record_ms": 104.0532027836889
+      },
+      {
+        "scene_id": 2,
+        "im_id": 711,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2650154531002045,
+        "pose_ms": 27.23896875977516,
+        "with_detection_record_ms": 108.4652798017487
+      },
+      {
+        "scene_id": 2,
+        "im_id": 727,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1757835745811462,
+        "pose_ms": 24.279043078422546,
+        "with_detection_record_ms": 103.27298904303461
+      },
+      {
+        "scene_id": 2,
+        "im_id": 736,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2447759509086609,
+        "pose_ms": 23.937880992889404,
+        "with_detection_record_ms": 108.1240460043773
+      },
+      {
+        "scene_id": 2,
+        "im_id": 737,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1626742780208588,
+        "pose_ms": 24.25849810242653,
+        "with_detection_record_ms": 106.79302806966007
+      },
+      {
+        "scene_id": 2,
+        "im_id": 739,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2462586164474487,
+        "pose_ms": 23.928897455334663,
+        "with_detection_record_ms": 103.48113253712654
+      },
+      {
+        "scene_id": 2,
+        "im_id": 740,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1943168938159943,
+        "pose_ms": 27.59617567062378,
+        "with_detection_record_ms": 105.43097264599055
+      },
+      {
+        "scene_id": 2,
+        "im_id": 750,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3296790421009064,
+        "pose_ms": 27.295220643281937,
+        "with_detection_record_ms": 103.82988466881216
+      },
+      {
+        "scene_id": 2,
+        "im_id": 754,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1787712574005127,
+        "pose_ms": 27.571823447942734,
+        "with_detection_record_ms": 107.54017147701234
+      },
+      {
+        "scene_id": 2,
+        "im_id": 756,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2838877737522125,
+        "pose_ms": 23.952100425958633,
+        "with_detection_record_ms": 111.26111447811127
+      },
+      {
+        "scene_id": 2,
+        "im_id": 757,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1955369263887405,
+        "pose_ms": 24.300288408994675,
+        "with_detection_record_ms": 105.98095448222011
+      },
+      {
+        "scene_id": 2,
+        "im_id": 758,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2655537575483322,
+        "pose_ms": 23.940889164805412,
+        "with_detection_record_ms": 103.06873719673604
+      },
+      {
+        "scene_id": 2,
+        "im_id": 761,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1677015572786331,
+        "pose_ms": 24.292657151818275,
+        "with_detection_record_ms": 106.83880024589598
+      },
+      {
+        "scene_id": 2,
+        "im_id": 762,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2619327753782272,
+        "pose_ms": 23.965442553162575,
+        "with_detection_record_ms": 106.16100556217134
+      },
+      {
+        "scene_id": 2,
+        "im_id": 764,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1504106223583221,
+        "pose_ms": 24.25050176680088,
+        "with_detection_record_ms": 113.0669197300449
+      },
+      {
+        "scene_id": 2,
+        "im_id": 768,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2503452599048615,
+        "pose_ms": 27.21337601542473,
+        "with_detection_record_ms": 112.49301605857909
+      },
+      {
+        "scene_id": 2,
+        "im_id": 769,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.158159226179123,
+        "pose_ms": 27.541646733880043,
+        "with_detection_record_ms": 118.0966318352148
+      },
+      {
+        "scene_id": 2,
+        "im_id": 770,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2789387255907059,
+        "pose_ms": 23.938968777656555,
+        "with_detection_record_ms": 101.31392278708518
+      },
+      {
+        "scene_id": 2,
+        "im_id": 773,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1899825185537338,
+        "pose_ms": 27.57500298321247,
+        "with_detection_record_ms": 104.59320596419275
+      },
+      {
+        "scene_id": 2,
+        "im_id": 775,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.285642385482788,
+        "pose_ms": 27.23134309053421,
+        "with_detection_record_ms": 106.91934509668499
+      },
+      {
+        "scene_id": 2,
+        "im_id": 785,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2100394815206528,
+        "pose_ms": 27.598271146416664,
+        "with_detection_record_ms": 114.96976320631802
+      },
+      {
+        "scene_id": 2,
+        "im_id": 788,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2689195573329926,
+        "pose_ms": 21.08500525355339,
+        "with_detection_record_ms": 97.29595121461898
+      },
+      {
+        "scene_id": 2,
+        "im_id": 791,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.249905675649643,
+        "pose_ms": 27.640724554657936,
+        "with_detection_record_ms": 102.84666158258915
+      },
+      {
+        "scene_id": 2,
+        "im_id": 794,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2454725801944733,
+        "pose_ms": 23.924745619297028,
+        "with_detection_record_ms": 102.5676216231659
+      },
+      {
+        "scene_id": 2,
+        "im_id": 801,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1959783732891083,
+        "pose_ms": 27.569741010665894,
+        "with_detection_record_ms": 108.62914891913533
+      },
+      {
+        "scene_id": 2,
+        "im_id": 803,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2656543403863907,
+        "pose_ms": 27.21475623548031,
+        "with_detection_record_ms": 108.38631622027606
+      },
+      {
+        "scene_id": 2,
+        "im_id": 804,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2074727565050125,
+        "pose_ms": 27.58711576461792,
+        "with_detection_record_ms": 104.85563974361867
+      },
+      {
+        "scene_id": 2,
+        "im_id": 808,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3317316770553589,
+        "pose_ms": 27.292979881167412,
+        "with_detection_record_ms": 103.67772285826504
+      },
+      {
+        "scene_id": 2,
+        "im_id": 809,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1638235300779343,
+        "pose_ms": 24.264054372906685,
+        "with_detection_record_ms": 101.1628033593297
+      },
+      {
+        "scene_id": 2,
+        "im_id": 819,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2810900807380676,
+        "pose_ms": 27.236605063080788,
+        "with_detection_record_ms": 104.26158097106963
+      },
+      {
+        "scene_id": 2,
+        "im_id": 821,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1892355978488922,
+        "pose_ms": 27.55439467728138,
+        "with_detection_record_ms": 105.06669664755464
+      },
+      {
+        "scene_id": 2,
+        "im_id": 828,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2799333781003952,
+        "pose_ms": 27.22255513072014,
+        "with_detection_record_ms": 102.80991916079074
+      },
+      {
+        "scene_id": 2,
+        "im_id": 837,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2005269527435303,
+        "pose_ms": 27.612296864390373,
+        "with_detection_record_ms": 108.21217088960111
+      },
+      {
+        "scene_id": 2,
+        "im_id": 840,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3313163071870804,
+        "pose_ms": 24.02823232114315,
+        "with_detection_record_ms": 108.70313737541437
+      },
+      {
+        "scene_id": 2,
+        "im_id": 844,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2671221047639847,
+        "pose_ms": 27.688845992088318,
+        "with_detection_record_ms": 106.0046780621633
+      },
+      {
+        "scene_id": 2,
+        "im_id": 850,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2586470693349838,
+        "pose_ms": 20.667007192969322,
+        "with_detection_record_ms": 108.29266719520092
+      },
+      {
+        "scene_id": 2,
+        "im_id": 856,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2233126908540726,
+        "pose_ms": 27.644667774438858,
+        "with_detection_record_ms": 108.60712372232229
+      },
+      {
+        "scene_id": 2,
+        "im_id": 867,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.303054392337799,
+        "pose_ms": 23.975880816578865,
+        "with_detection_record_ms": 104.84818881377578
+      },
+      {
+        "scene_id": 2,
+        "im_id": 871,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2363512068986893,
+        "pose_ms": 24.31090548634529,
+        "with_detection_record_ms": 101.42298555001616
+      },
+      {
+        "scene_id": 2,
+        "im_id": 877,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.261197030544281,
+        "pose_ms": 23.944823071360588,
+        "with_detection_record_ms": 115.70089613087475
+      },
+      {
+        "scene_id": 2,
+        "im_id": 883,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.1934693902730942,
+        "pose_ms": 24.302106350660324,
+        "with_detection_record_ms": 106.89205233938992
+      },
+      {
+        "scene_id": 2,
+        "im_id": 886,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.278778538107872,
+        "pose_ms": 23.949915543198586,
+        "with_detection_record_ms": 103.08562952559441
+      },
+      {
+        "scene_id": 2,
+        "im_id": 894,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2047681957483292,
+        "pose_ms": 21.01120539009571,
+        "with_detection_record_ms": 103.69650041684508
+      },
+      {
+        "scene_id": 2,
+        "im_id": 902,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.5552546828985214,
+        "pose_ms": 24.30455945432186,
+        "with_detection_record_ms": 99.95876147877425
+      },
+      {
+        "scene_id": 2,
+        "im_id": 903,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2328606098890305,
+        "pose_ms": 27.671363204717636,
+        "with_detection_record_ms": 103.97322021890432
+      },
+      {
+        "scene_id": 2,
+        "im_id": 904,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3816244900226593,
+        "pose_ms": 27.386674657464027,
+        "with_detection_record_ms": 102.77641867287457
+      },
+      {
+        "scene_id": 2,
+        "im_id": 907,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2817680835723877,
+        "pose_ms": 27.656784281134605,
+        "with_detection_record_ms": 111.74493632279336
+      },
+      {
+        "scene_id": 2,
+        "im_id": 909,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.4125946909189224,
+        "pose_ms": 27.375366538763046,
+        "with_detection_record_ms": 117.41099657956511
+      },
+      {
+        "scene_id": 2,
+        "im_id": 918,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2592319399118423,
+        "pose_ms": 24.360060691833496,
+        "with_detection_record_ms": 101.04155261069536
+      },
+      {
+        "scene_id": 2,
+        "im_id": 925,
+        "repeat": 1,
+        "targets": 5,
+        "preprocess_ms": 1.336570829153061,
+        "pose_ms": 17.86675490438938,
+        "with_detection_record_ms": 97.32066688593477
+      },
+      {
+        "scene_id": 2,
+        "im_id": 934,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2764446437358856,
+        "pose_ms": 21.098852157592773,
+        "with_detection_record_ms": 100.37734522484243
+      },
+      {
+        "scene_id": 2,
+        "im_id": 942,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3631489127874374,
+        "pose_ms": 20.774321630597115,
+        "with_detection_record_ms": 103.43776468653232
+      },
+      {
+        "scene_id": 2,
+        "im_id": 952,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.232590526342392,
+        "pose_ms": 21.037766709923744,
+        "with_detection_record_ms": 105.46264168806374
+      },
+      {
+        "scene_id": 2,
+        "im_id": 956,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3130810111761093,
+        "pose_ms": 20.699067041277885,
+        "with_detection_record_ms": 98.31241006031632
+      },
+      {
+        "scene_id": 2,
+        "im_id": 961,
+        "repeat": 1,
+        "targets": 5,
+        "preprocess_ms": 1.2453962117433548,
+        "pose_ms": 17.76830665767193,
+        "with_detection_record_ms": 94.71658966504037
+      },
+      {
+        "scene_id": 2,
+        "im_id": 968,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3335049152374268,
+        "pose_ms": 20.956944674253464,
+        "with_detection_record_ms": 104.80808070860803
+      },
+      {
+        "scene_id": 2,
+        "im_id": 969,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.215904951095581,
+        "pose_ms": 21.023940294981003,
+        "with_detection_record_ms": 109.20243023429066
+      },
+      {
+        "scene_id": 2,
+        "im_id": 972,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3746600598096848,
+        "pose_ms": 20.82706056535244,
+        "with_detection_record_ms": 106.14694759715348
+      },
+      {
+        "scene_id": 2,
+        "im_id": 982,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3185814023017883,
+        "pose_ms": 21.133726462721825,
+        "with_detection_record_ms": 105.4887204663828
+      },
+      {
+        "scene_id": 2,
+        "im_id": 984,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3914555311203003,
+        "pose_ms": 20.769787952303886,
+        "with_detection_record_ms": 97.8951039724052
+      },
+      {
+        "scene_id": 2,
+        "im_id": 991,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2566875666379929,
+        "pose_ms": 21.053163334727287,
+        "with_detection_record_ms": 108.14331728033721
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1001,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3987403362989426,
+        "pose_ms": 20.824944600462914,
+        "with_detection_record_ms": 97.81991352792829
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1012,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1740084737539291,
+        "pose_ms": 27.5763887912035,
+        "with_detection_record_ms": 103.14098082017154
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1038,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2917015701532364,
+        "pose_ms": 23.950468748807907,
+        "with_detection_record_ms": 99.8484647134319
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1050,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2305695563554764,
+        "pose_ms": 27.603251859545708,
+        "with_detection_record_ms": 108.71831292752177
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1057,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2427736073732376,
+        "pose_ms": 23.891311138868332,
+        "with_detection_record_ms": 99.33457209262997
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1061,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2256205081939697,
+        "pose_ms": 24.320144206285477,
+        "with_detection_record_ms": 108.15181024372578
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1069,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2748893350362778,
+        "pose_ms": 23.936716839671135,
+        "with_detection_record_ms": 100.36393685732037
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1071,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.1815577745437622,
+        "pose_ms": 27.568120509386063,
+        "with_detection_record_ms": 108.59828151296824
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1087,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.264302060008049,
+        "pose_ms": 23.935692384839058,
+        "with_detection_record_ms": 116.74808035604656
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1098,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2252312153577805,
+        "pose_ms": 27.60993503034115,
+        "with_detection_record_ms": 104.65311596635729
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1099,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3027377426624298,
+        "pose_ms": 27.248788625001907,
+        "with_detection_record_ms": 104.21581158880144
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1103,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2140758335590363,
+        "pose_ms": 27.59946510195732,
+        "with_detection_record_ms": 103.63553103525192
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1107,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.3431534171104431,
+        "pose_ms": 27.310168370604515,
+        "with_detection_record_ms": 103.36976847611368
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1117,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.224420964717865,
+        "pose_ms": 24.323729798197746,
+        "with_detection_record_ms": 116.1295548081398
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1123,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2590792030096054,
+        "pose_ms": 23.93367514014244,
+        "with_detection_record_ms": 101.27358022145927
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1131,
+        "repeat": 1,
+        "targets": 8,
+        "preprocess_ms": 1.2829490005970001,
+        "pose_ms": 27.667544782161713,
+        "with_detection_record_ms": 113.96362376399338
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1144,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.331958919763565,
+        "pose_ms": 24.00435507297516,
+        "with_detection_record_ms": 103.03094307892025
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1148,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.3016127049922943,
+        "pose_ms": 24.390826001763344,
+        "with_detection_record_ms": 105.11149594094604
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1151,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3145599514245987,
+        "pose_ms": 20.710011944174767,
+        "with_detection_record_ms": 98.58257987070829
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1157,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2586954981088638,
+        "pose_ms": 24.3510901927948,
+        "with_detection_record_ms": 99.75491918157786
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1168,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.35091133415699,
+        "pose_ms": 24.033227935433388,
+        "with_detection_record_ms": 101.22570884414017
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1169,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.2553837150335312,
+        "pose_ms": 21.075842902064323,
+        "with_detection_record_ms": 97.2089528804645
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1176,
+        "repeat": 1,
+        "targets": 4,
+        "preprocess_ms": 1.3442281633615494,
+        "pose_ms": 14.591824263334274,
+        "with_detection_record_ms": 96.09727934002876
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1180,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2942776083946228,
+        "pose_ms": 24.408450350165367,
+        "with_detection_record_ms": 104.44433439988643
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1199,
+        "repeat": 1,
+        "targets": 6,
+        "preprocess_ms": 1.3593770563602448,
+        "pose_ms": 20.748650655150414,
+        "with_detection_record_ms": 114.80792064685374
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1212,
+        "repeat": 1,
+        "targets": 7,
+        "preprocess_ms": 1.2949295341968536,
+        "pose_ms": 24.385089054703712,
+        "with_detection_record_ms": 100.08927108719945
+      },
+      {
+        "scene_id": 2,
+        "im_id": 3,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1734310537576675,
+        "pose_ms": 27.55884826183319,
+        "with_detection_record_ms": 212.56823232397437
+      },
+      {
+        "scene_id": 2,
+        "im_id": 8,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.281190663576126,
+        "pose_ms": 27.24827453494072,
+        "with_detection_record_ms": 127.7997555444017
+      },
+      {
+        "scene_id": 2,
+        "im_id": 17,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.190096139907837,
+        "pose_ms": 27.57389470934868,
+        "with_detection_record_ms": 103.73109776992351
+      },
+      {
+        "scene_id": 2,
+        "im_id": 27,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.27427838742733,
+        "pose_ms": 23.962153121829033,
+        "with_detection_record_ms": 102.7736651012674
+      },
+      {
+        "scene_id": 2,
+        "im_id": 36,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1662300676107407,
+        "pose_ms": 24.266254156827927,
+        "with_detection_record_ms": 104.06577214598656
+      },
+      {
+        "scene_id": 2,
+        "im_id": 38,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2416224926710129,
+        "pose_ms": 23.905901238322258,
+        "with_detection_record_ms": 104.97182025574148
+      },
+      {
+        "scene_id": 2,
+        "im_id": 39,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1593513190746307,
+        "pose_ms": 24.256017059087753,
+        "with_detection_record_ms": 107.0875939913094
+      },
+      {
+        "scene_id": 2,
+        "im_id": 41,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.240316778421402,
+        "pose_ms": 23.912059143185616,
+        "with_detection_record_ms": 134.78413713164628
+      },
+      {
+        "scene_id": 2,
+        "im_id": 47,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2128446251153946,
+        "pose_ms": 27.604078873991966,
+        "with_detection_record_ms": 102.95282292645425
+      },
+      {
+        "scene_id": 2,
+        "im_id": 58,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2671742588281631,
+        "pose_ms": 27.217818424105644,
+        "with_detection_record_ms": 107.12498042266816
+      },
+      {
+        "scene_id": 2,
+        "im_id": 61,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.236800104379654,
+        "pose_ms": 27.66542322933674,
+        "with_detection_record_ms": 106.85346426907927
+      },
+      {
+        "scene_id": 2,
+        "im_id": 62,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.301795244216919,
+        "pose_ms": 24.412639439105988,
+        "with_detection_record_ms": 102.25937748327851
+      },
+      {
+        "scene_id": 2,
+        "im_id": 64,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1821649968624115,
+        "pose_ms": 24.287313222885132,
+        "with_detection_record_ms": 100.06484016776085
+      },
+      {
+        "scene_id": 2,
+        "im_id": 65,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2564081698656082,
+        "pose_ms": 23.939931765198708,
+        "with_detection_record_ms": 105.57174868881702
+      },
+      {
+        "scene_id": 2,
+        "im_id": 69,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1978819966316223,
+        "pose_ms": 28.62749993801117,
+        "with_detection_record_ms": 119.31353190448135
+      },
+      {
+        "scene_id": 2,
+        "im_id": 72,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2797433882951736,
+        "pose_ms": 24.396248161792755,
+        "with_detection_record_ms": 104.63906812947243
+      },
+      {
+        "scene_id": 2,
+        "im_id": 79,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1923406273126602,
+        "pose_ms": 27.61596441268921,
+        "with_detection_record_ms": 103.67746837437153
+      },
+      {
+        "scene_id": 2,
+        "im_id": 89,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3012010604143143,
+        "pose_ms": 27.282821014523506,
+        "with_detection_record_ms": 103.52760902605951
+      },
+      {
+        "scene_id": 2,
+        "im_id": 96,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.195412129163742,
+        "pose_ms": 27.62698382139206,
+        "with_detection_record_ms": 105.30014580581337
+      },
+      {
+        "scene_id": 2,
+        "im_id": 97,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.322796568274498,
+        "pose_ms": 24.045798927545547,
+        "with_detection_record_ms": 101.61006695125252
+      },
+      {
+        "scene_id": 2,
+        "im_id": 102,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1998191475868225,
+        "pose_ms": 27.653822675347328,
+        "with_detection_record_ms": 104.4974576216191
+      },
+      {
+        "scene_id": 2,
+        "im_id": 107,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2622848153114319,
+        "pose_ms": 27.280667796730995,
+        "with_detection_record_ms": 117.1920218039304
+      },
+      {
+        "scene_id": 2,
+        "im_id": 110,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.182612031698227,
+        "pose_ms": 27.607744559645653,
+        "with_detection_record_ms": 105.66617059521377
+      },
+      {
+        "scene_id": 2,
+        "im_id": 115,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2959074229002,
+        "pose_ms": 20.72777785360813,
+        "with_detection_record_ms": 100.07485782261938
+      },
+      {
+        "scene_id": 2,
+        "im_id": 119,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.248011365532875,
+        "pose_ms": 27.68205851316452,
+        "with_detection_record_ms": 105.8951955055818
+      },
+      {
+        "scene_id": 2,
+        "im_id": 124,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2868810445070267,
+        "pose_ms": 27.28944458067417,
+        "with_detection_record_ms": 106.16178053896874
+      },
+      {
+        "scene_id": 2,
+        "im_id": 126,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1968966573476791,
+        "pose_ms": 27.65588089823723,
+        "with_detection_record_ms": 112.89870087057352
+      },
+      {
+        "scene_id": 2,
+        "im_id": 136,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3221949338912964,
+        "pose_ms": 27.771692723035812,
+        "with_detection_record_ms": 102.98518277704716
+      },
+      {
+        "scene_id": 2,
+        "im_id": 153,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.1935513466596603,
+        "pose_ms": 21.07340469956398,
+        "with_detection_record_ms": 96.75757877994329
+      },
+      {
+        "scene_id": 2,
+        "im_id": 156,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.330820843577385,
+        "pose_ms": 24.072397500276566,
+        "with_detection_record_ms": 126.13851740024984
+      },
+      {
+        "scene_id": 2,
+        "im_id": 162,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1593922972679138,
+        "pose_ms": 24.329161271452904,
+        "with_detection_record_ms": 102.56240726448596
+      },
+      {
+        "scene_id": 2,
+        "im_id": 166,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3174396008253098,
+        "pose_ms": 24.03911203145981,
+        "with_detection_record_ms": 106.6235660109669
+      },
+      {
+        "scene_id": 2,
+        "im_id": 175,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.224985346198082,
+        "pose_ms": 27.679698541760445,
+        "with_detection_record_ms": 114.38598856329918
+      },
+      {
+        "scene_id": 2,
+        "im_id": 176,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.395929604768753,
+        "pose_ms": 27.40519307553768,
+        "with_detection_record_ms": 112.53734503407031
+      },
+      {
+        "scene_id": 2,
+        "im_id": 178,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.1758748441934586,
+        "pose_ms": 21.082069724798203,
+        "with_detection_record_ms": 102.42652473971248
+      },
+      {
+        "scene_id": 2,
+        "im_id": 203,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3537481427192688,
+        "pose_ms": 24.138282984495163,
+        "with_detection_record_ms": 117.00089497026056
+      },
+      {
+        "scene_id": 2,
+        "im_id": 207,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2734420597553253,
+        "pose_ms": 24.46659840643406,
+        "with_detection_record_ms": 102.73904842324555
+      },
+      {
+        "scene_id": 2,
+        "im_id": 217,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3727080076932907,
+        "pose_ms": 24.11712147295475,
+        "with_detection_record_ms": 99.02701142709702
+      },
+      {
+        "scene_id": 2,
+        "im_id": 219,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2915730476379395,
+        "pose_ms": 24.429548531770706,
+        "with_detection_record_ms": 101.9367694389075
+      },
+      {
+        "scene_id": 2,
+        "im_id": 221,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.406148076057434,
+        "pose_ms": 27.39267237484455,
+        "with_detection_record_ms": 104.15714839473367
+      },
+      {
+        "scene_id": 2,
+        "im_id": 224,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2640561908483505,
+        "pose_ms": 24.428080767393112,
+        "with_detection_record_ms": 111.10508674755692
+      },
+      {
+        "scene_id": 2,
+        "im_id": 243,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3687536120414734,
+        "pose_ms": 24.08263273537159,
+        "with_detection_record_ms": 109.75830676034093
+      },
+      {
+        "scene_id": 2,
+        "im_id": 248,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2127552181482315,
+        "pose_ms": 21.094268187880516,
+        "with_detection_record_ms": 95.94690112862736
+      },
+      {
+        "scene_id": 2,
+        "im_id": 249,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3005882501602173,
+        "pose_ms": 23.99706467986107,
+        "with_detection_record_ms": 104.40822469536215
+      },
+      {
+        "scene_id": 2,
+        "im_id": 254,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2428238987922668,
+        "pose_ms": 24.392884224653244,
+        "with_detection_record_ms": 116.8793891556561
+      },
+      {
+        "scene_id": 2,
+        "im_id": 258,
+        "repeat": 2,
+        "targets": 5,
+        "preprocess_ms": 1.3164505362510681,
+        "pose_ms": 17.886914312839508,
+        "with_detection_record_ms": 100.8917682338506
+      },
+      {
+        "scene_id": 2,
+        "im_id": 263,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.245100051164627,
+        "pose_ms": 27.630984783172607,
+        "with_detection_record_ms": 107.53391974139959
+      },
+      {
+        "scene_id": 2,
+        "im_id": 266,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3355035334825516,
+        "pose_ms": 27.27366052567959,
+        "with_detection_record_ms": 128.168317489326
+      },
+      {
+        "scene_id": 2,
+        "im_id": 268,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2726038694381714,
+        "pose_ms": 27.646448463201523,
+        "with_detection_record_ms": 119.358298368752
+      },
+      {
+        "scene_id": 2,
+        "im_id": 277,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.4170724898576736,
+        "pose_ms": 27.404868975281715,
+        "with_detection_record_ms": 104.56984804477543
+      },
+      {
+        "scene_id": 2,
+        "im_id": 283,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2238714843988419,
+        "pose_ms": 21.066365763545036,
+        "with_detection_record_ms": 104.69823877792805
+      },
+      {
+        "scene_id": 2,
+        "im_id": 307,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3629700988531113,
+        "pose_ms": 27.35399641096592,
+        "with_detection_record_ms": 104.22014340292662
+      },
+      {
+        "scene_id": 2,
+        "im_id": 310,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2533124536275864,
+        "pose_ms": 24.398429319262505,
+        "with_detection_record_ms": 101.96674638427794
+      },
+      {
+        "scene_id": 2,
+        "im_id": 322,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.318303868174553,
+        "pose_ms": 20.741308107972145,
+        "with_detection_record_ms": 99.32948206551373
+      },
+      {
+        "scene_id": 2,
+        "im_id": 326,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3078488409519196,
+        "pose_ms": 21.179184317588806,
+        "with_detection_record_ms": 101.58627631608397
+      },
+      {
+        "scene_id": 2,
+        "im_id": 338,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.514909788966179,
+        "pose_ms": 24.243904277682304,
+        "with_detection_record_ms": 114.48626220226288
+      },
+      {
+        "scene_id": 2,
+        "im_id": 342,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.441705971956253,
+        "pose_ms": 27.846822515130043,
+        "with_detection_record_ms": 108.49881556350738
+      },
+      {
+        "scene_id": 2,
+        "im_id": 356,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.4434251934289932,
+        "pose_ms": 24.528007954359055,
+        "with_detection_record_ms": 102.700229967013
+      },
+      {
+        "scene_id": 2,
+        "im_id": 362,
+        "repeat": 2,
+        "targets": 5,
+        "preprocess_ms": 1.292504370212555,
+        "pose_ms": 17.80516467988491,
+        "with_detection_record_ms": 99.06519064679742
+      },
+      {
+        "scene_id": 2,
+        "im_id": 365,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.4968793839216232,
+        "pose_ms": 27.855416759848595,
+        "with_detection_record_ms": 123.12124576419592
+      },
+      {
+        "scene_id": 2,
+        "im_id": 368,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.332627609372139,
+        "pose_ms": 24.66648817062378,
+        "with_detection_record_ms": 104.4247712707147
+      },
+      {
+        "scene_id": 2,
+        "im_id": 387,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.6283616423606873,
+        "pose_ms": 27.595587074756622,
+        "with_detection_record_ms": 106.78880801424384
+      },
+      {
+        "scene_id": 2,
+        "im_id": 389,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2915953993797302,
+        "pose_ms": 21.131200715899467,
+        "with_detection_record_ms": 98.29123073723167
+      },
+      {
+        "scene_id": 2,
+        "im_id": 402,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3282112777233124,
+        "pose_ms": 27.31660008430481,
+        "with_detection_record_ms": 109.23865099903196
+      },
+      {
+        "scene_id": 2,
+        "im_id": 415,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2546386569738388,
+        "pose_ms": 27.692439034581184,
+        "with_detection_record_ms": 102.9914510436356
+      },
+      {
+        "scene_id": 2,
+        "im_id": 417,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.331934705376625,
+        "pose_ms": 27.321862056851387,
+        "with_detection_record_ms": 102.69853204954416
+      },
+      {
+        "scene_id": 2,
+        "im_id": 425,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1793579906225204,
+        "pose_ms": 24.30769056081772,
+        "with_detection_record_ms": 99.92859757039696
+      },
+      {
+        "scene_id": 2,
+        "im_id": 428,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3059470802545547,
+        "pose_ms": 27.290986850857735,
+        "with_detection_record_ms": 112.64067981392145
+      },
+      {
+        "scene_id": 2,
+        "im_id": 434,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2110676616430283,
+        "pose_ms": 27.604131028056145,
+        "with_detection_record_ms": 107.83169802743942
+      },
+      {
+        "scene_id": 2,
+        "im_id": 435,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2780148535966873,
+        "pose_ms": 23.95351603627205,
+        "with_detection_record_ms": 104.34053104836494
+      },
+      {
+        "scene_id": 2,
+        "im_id": 438,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2137070298194885,
+        "pose_ms": 27.62131579220295,
+        "with_detection_record_ms": 106.5466528525576
+      },
+      {
+        "scene_id": 2,
+        "im_id": 442,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.261623576283455,
+        "pose_ms": 23.91020767390728,
+        "with_detection_record_ms": 99.68001570086926
+      },
+      {
+        "scene_id": 2,
+        "im_id": 446,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2002214789390564,
+        "pose_ms": 27.579134330153465,
+        "with_detection_record_ms": 106.67344136163592
+      },
+      {
+        "scene_id": 2,
+        "im_id": 453,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2599844485521317,
+        "pose_ms": 27.202870696783066,
+        "with_detection_record_ms": 107.28292970452458
+      },
+      {
+        "scene_id": 2,
+        "im_id": 473,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1752396821975708,
+        "pose_ms": 27.52932347357273,
+        "with_detection_record_ms": 106.03003448341042
+      },
+      {
+        "scene_id": 2,
+        "im_id": 474,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2913066893815994,
+        "pose_ms": 27.214903384447098,
+        "with_detection_record_ms": 124.42879541777074
+      },
+      {
+        "scene_id": 2,
+        "im_id": 476,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2129563838243484,
+        "pose_ms": 27.567798271775246,
+        "with_detection_record_ms": 109.86323130782694
+      },
+      {
+        "scene_id": 2,
+        "im_id": 477,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2619439512491226,
+        "pose_ms": 27.211004868149757,
+        "with_detection_record_ms": 104.14584283716977
+      },
+      {
+        "scene_id": 2,
+        "im_id": 480,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.227186992764473,
+        "pose_ms": 27.575036510825157,
+        "with_detection_record_ms": 109.0594754787162
+      },
+      {
+        "scene_id": 2,
+        "im_id": 491,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2313053011894226,
+        "pose_ms": 27.16008387506008,
+        "with_detection_record_ms": 104.7121308511123
+      },
+      {
+        "scene_id": 2,
+        "im_id": 494,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2036077678203583,
+        "pose_ms": 24.284064769744873,
+        "with_detection_record_ms": 101.98201576713473
+      },
+      {
+        "scene_id": 2,
+        "im_id": 499,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2478400021791458,
+        "pose_ms": 23.904938250780106,
+        "with_detection_record_ms": 100.88190424721688
+      },
+      {
+        "scene_id": 2,
+        "im_id": 501,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.292247325181961,
+        "pose_ms": 24.364374577999115,
+        "with_detection_record_ms": 114.27472857758403
+      },
+      {
+        "scene_id": 2,
+        "im_id": 503,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.286923885345459,
+        "pose_ms": 27.239831164479256,
+        "with_detection_record_ms": 113.32940612919629
+      },
+      {
+        "scene_id": 2,
+        "im_id": 521,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2145079672336578,
+        "pose_ms": 27.61731669306755,
+        "with_detection_record_ms": 115.3445546515286
+      },
+      {
+        "scene_id": 2,
+        "im_id": 527,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3402309268712997,
+        "pose_ms": 24.0052230656147,
+        "with_detection_record_ms": 98.89459307305515
+      },
+      {
+        "scene_id": 2,
+        "im_id": 529,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2399926781654358,
+        "pose_ms": 24.322832003235817,
+        "with_detection_record_ms": 103.97078597452492
+      },
+      {
+        "scene_id": 2,
+        "im_id": 532,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2542158365249634,
+        "pose_ms": 27.196411043405533,
+        "with_detection_record_ms": 127.9760900652036
+      },
+      {
+        "scene_id": 2,
+        "im_id": 535,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1682920157909393,
+        "pose_ms": 24.267107248306274,
+        "with_detection_record_ms": 108.06292621418834
+      },
+      {
+        "scene_id": 2,
+        "im_id": 540,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.282818615436554,
+        "pose_ms": 23.931002244353294,
+        "with_detection_record_ms": 100.03912320826203
+      },
+      {
+        "scene_id": 2,
+        "im_id": 543,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.271422952413559,
+        "pose_ms": 24.408182129263878,
+        "with_detection_record_ms": 99.83600513078272
+      },
+      {
+        "scene_id": 2,
+        "im_id": 549,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2952033430337906,
+        "pose_ms": 23.978501558303833,
+        "with_detection_record_ms": 107.05268359743059
+      },
+      {
+        "scene_id": 2,
+        "im_id": 560,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.240324229001999,
+        "pose_ms": 27.606897056102753,
+        "with_detection_record_ms": 110.48158607445657
+      },
+      {
+        "scene_id": 2,
+        "im_id": 563,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3310275971889496,
+        "pose_ms": 27.281060814857483,
+        "with_detection_record_ms": 107.20620583742857
+      },
+      {
+        "scene_id": 2,
+        "im_id": 571,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.206137239933014,
+        "pose_ms": 27.58430317044258,
+        "with_detection_record_ms": 104.98579521663487
+      },
+      {
+        "scene_id": 2,
+        "im_id": 575,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2826267629861832,
+        "pose_ms": 23.95898476243019,
+        "with_detection_record_ms": 99.04834278859198
+      },
+      {
+        "scene_id": 2,
+        "im_id": 589,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.257939264178276,
+        "pose_ms": 27.633661404252052,
+        "with_detection_record_ms": 103.50548848509789
+      },
+      {
+        "scene_id": 2,
+        "im_id": 603,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3362597674131393,
+        "pose_ms": 27.27637253701687,
+        "with_detection_record_ms": 105.74598144739866
+      },
+      {
+        "scene_id": 2,
+        "im_id": 607,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3106241822242737,
+        "pose_ms": 24.42997880280018,
+        "with_detection_record_ms": 102.40621282719076
+      },
+      {
+        "scene_id": 2,
+        "im_id": 611,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3466104865074158,
+        "pose_ms": 20.736346021294594,
+        "with_detection_record_ms": 98.37169700767845
+      },
+      {
+        "scene_id": 2,
+        "im_id": 615,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.279972493648529,
+        "pose_ms": 24.38129298388958,
+        "with_detection_record_ms": 111.31574294995517
+      },
+      {
+        "scene_id": 2,
+        "im_id": 625,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2934021651744843,
+        "pose_ms": 20.67115344107151,
+        "with_detection_record_ms": 97.5604533450678
+      },
+      {
+        "scene_id": 2,
+        "im_id": 642,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.246364787220955,
+        "pose_ms": 27.65285223722458,
+        "with_detection_record_ms": 105.29274225700647
+      },
+      {
+        "scene_id": 2,
+        "im_id": 648,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3065803796052933,
+        "pose_ms": 20.701708272099495,
+        "with_detection_record_ms": 100.39302427321672
+      },
+      {
+        "scene_id": 2,
+        "im_id": 649,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3205483555793762,
+        "pose_ms": 24.453487247228622,
+        "with_detection_record_ms": 104.6940452652052
+      },
+      {
+        "scene_id": 2,
+        "im_id": 650,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.4271698892116547,
+        "pose_ms": 20.845722407102585,
+        "with_detection_record_ms": 96.73603647388518
+      },
+      {
+        "scene_id": 2,
+        "im_id": 652,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3317037373781204,
+        "pose_ms": 24.43157322704792,
+        "with_detection_record_ms": 100.10938521008939
+      },
+      {
+        "scene_id": 2,
+        "im_id": 667,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3929568231105804,
+        "pose_ms": 24.051440879702568,
+        "with_detection_record_ms": 102.23619593307376
+      },
+      {
+        "scene_id": 2,
+        "im_id": 669,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3928823173046112,
+        "pose_ms": 27.757858857512474,
+        "with_detection_record_ms": 110.38073489908129
+      },
+      {
+        "scene_id": 2,
+        "im_id": 679,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.388372853398323,
+        "pose_ms": 24.06660094857216,
+        "with_detection_record_ms": 102.76324790902436
+      },
+      {
+        "scene_id": 2,
+        "im_id": 691,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.278713345527649,
+        "pose_ms": 21.09041064977646,
+        "with_detection_record_ms": 105.10033369064331
+      },
+      {
+        "scene_id": 2,
+        "im_id": 695,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.4140978455543518,
+        "pose_ms": 24.09735880792141,
+        "with_detection_record_ms": 100.12333677150309
+      },
+      {
+        "scene_id": 2,
+        "im_id": 703,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1692363768815994,
+        "pose_ms": 27.589622884988785,
+        "with_detection_record_ms": 102.71869588177651
+      },
+      {
+        "scene_id": 2,
+        "im_id": 708,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2332610785961151,
+        "pose_ms": 27.2198636084795,
+        "with_detection_record_ms": 103.74095267616212
+      },
+      {
+        "scene_id": 2,
+        "im_id": 711,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.17386132478714,
+        "pose_ms": 27.546757832169533,
+        "with_detection_record_ms": 108.77306887414306
+      },
+      {
+        "scene_id": 2,
+        "im_id": 727,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3077668845653534,
+        "pose_ms": 24.81940947473049,
+        "with_detection_record_ms": 103.81335543934256
+      },
+      {
+        "scene_id": 2,
+        "im_id": 736,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1526606976985931,
+        "pose_ms": 24.24880862236023,
+        "with_detection_record_ms": 108.43497363384813
+      },
+      {
+        "scene_id": 2,
+        "im_id": 737,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2271720916032791,
+        "pose_ms": 23.887181654572487,
+        "with_detection_record_ms": 106.42171162180603
+      },
+      {
+        "scene_id": 2,
+        "im_id": 739,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1503249406814575,
+        "pose_ms": 24.263672530651093,
+        "with_detection_record_ms": 103.81590761244297
+      },
+      {
+        "scene_id": 2,
+        "im_id": 740,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2574531137943268,
+        "pose_ms": 27.344653382897377,
+        "with_detection_record_ms": 105.17945035826415
+      },
+      {
+        "scene_id": 2,
+        "im_id": 750,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2326370924711227,
+        "pose_ms": 27.65369974076748,
+        "with_detection_record_ms": 104.1883637662977
+      },
+      {
+        "scene_id": 2,
+        "im_id": 754,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3034753501415253,
+        "pose_ms": 27.271319180727005,
+        "with_detection_record_ms": 107.23966720979661
+      },
+      {
+        "scene_id": 2,
+        "im_id": 756,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2062955647706985,
+        "pose_ms": 24.336377158761024,
+        "with_detection_record_ms": 111.64539121091366
+      },
+      {
+        "scene_id": 2,
+        "im_id": 757,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2735091149806976,
+        "pose_ms": 23.96971918642521,
+        "with_detection_record_ms": 105.65038525965065
+      },
+      {
+        "scene_id": 2,
+        "im_id": 758,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1816900223493576,
+        "pose_ms": 24.299463257193565,
+        "with_detection_record_ms": 103.42731128912419
+      },
+      {
+        "scene_id": 2,
+        "im_id": 761,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2210924178361893,
+        "pose_ms": 23.92055280506611,
+        "with_detection_record_ms": 106.46669589914382
+      },
+      {
+        "scene_id": 2,
+        "im_id": 762,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1854320764541626,
+        "pose_ms": 24.30567517876625,
+        "with_detection_record_ms": 106.50123818777502
+      },
+      {
+        "scene_id": 2,
+        "im_id": 764,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2265369296073914,
+        "pose_ms": 23.929057642817497,
+        "with_detection_record_ms": 112.74547560606152
+      },
+      {
+        "scene_id": 2,
+        "im_id": 768,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.1736080050468445,
+        "pose_ms": 27.593165636062622,
+        "with_detection_record_ms": 112.87280567921698
+      },
+      {
+        "scene_id": 2,
+        "im_id": 769,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2360885739326477,
+        "pose_ms": 27.250899001955986,
+        "with_detection_record_ms": 117.80588410329074
+      },
+      {
+        "scene_id": 2,
+        "im_id": 770,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2025590986013412,
+        "pose_ms": 24.323822930455208,
+        "with_detection_record_ms": 101.69877693988383
+      },
+      {
+        "scene_id": 2,
+        "im_id": 773,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.261092722415924,
+        "pose_ms": 27.27370895445347,
+        "with_detection_record_ms": 104.29191193543375
+      },
+      {
+        "scene_id": 2,
+        "im_id": 775,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.176580786705017,
+        "pose_ms": 27.604959905147552,
+        "with_detection_record_ms": 107.29296191129833
+      },
+      {
+        "scene_id": 2,
+        "im_id": 785,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2762732803821564,
+        "pose_ms": 27.427705004811287,
+        "with_detection_record_ms": 114.79919706471264
+      },
+      {
+        "scene_id": 2,
+        "im_id": 788,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.1939387768507004,
+        "pose_ms": 21.028589457273483,
+        "with_detection_record_ms": 97.23953541833907
+      },
+      {
+        "scene_id": 2,
+        "im_id": 791,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3140719383955002,
+        "pose_ms": 27.361031621694565,
+        "with_detection_record_ms": 102.56696864962578
+      },
+      {
+        "scene_id": 2,
+        "im_id": 794,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.17390975356102,
+        "pose_ms": 24.331746622920036,
+        "with_detection_record_ms": 102.97462262678891
+      },
+      {
+        "scene_id": 2,
+        "im_id": 801,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2982375919818878,
+        "pose_ms": 27.305711060762405,
+        "with_detection_record_ms": 108.36511896923184
+      },
+      {
+        "scene_id": 2,
+        "im_id": 803,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2001190334558487,
+        "pose_ms": 27.6409350335598,
+        "with_detection_record_ms": 108.81249501835555
+      },
+      {
+        "scene_id": 2,
+        "im_id": 804,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.283319666981697,
+        "pose_ms": 27.274733409285545,
+        "with_detection_record_ms": 104.54325738828629
+      },
+      {
+        "scene_id": 2,
+        "im_id": 808,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2316536158323288,
+        "pose_ms": 27.63347327709198,
+        "with_detection_record_ms": 104.01821625418961
+      },
+      {
+        "scene_id": 2,
+        "im_id": 809,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2420080602169037,
+        "pose_ms": 23.93903397023678,
+        "with_detection_record_ms": 100.8377829566598
+      },
+      {
+        "scene_id": 2,
+        "im_id": 819,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2079961597919464,
+        "pose_ms": 27.63783186674118,
+        "with_detection_record_ms": 104.66280777473003
+      },
+      {
+        "scene_id": 2,
+        "im_id": 821,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.275559887290001,
+        "pose_ms": 27.278583496809006,
+        "with_detection_record_ms": 104.79088546708226
+      },
+      {
+        "scene_id": 2,
+        "im_id": 828,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2017153203487396,
+        "pose_ms": 27.61564776301384,
+        "with_detection_record_ms": 103.20301179308444
+      },
+      {
+        "scene_id": 2,
+        "im_id": 837,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.273995265364647,
+        "pose_ms": 27.260491624474525,
+        "with_detection_record_ms": 107.86036564968526
+      },
+      {
+        "scene_id": 2,
+        "im_id": 840,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2292657047510147,
+        "pose_ms": 24.35188926756382,
+        "with_detection_record_ms": 109.02679432183504
+      },
+      {
+        "scene_id": 2,
+        "im_id": 844,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.351935788989067,
+        "pose_ms": 27.33982726931572,
+        "with_detection_record_ms": 105.6556593393907
+      },
+      {
+        "scene_id": 2,
+        "im_id": 850,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.1541787534952164,
+        "pose_ms": 20.97269706428051,
+        "with_detection_record_ms": 108.59835706651211
+      },
+      {
+        "scene_id": 2,
+        "im_id": 856,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2991223484277725,
+        "pose_ms": 27.28050760924816,
+        "with_detection_record_ms": 108.24296355713159
+      },
+      {
+        "scene_id": 2,
+        "im_id": 867,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.19706429541111,
+        "pose_ms": 24.306301027536392,
+        "with_detection_record_ms": 105.1786090247333
+      },
+      {
+        "scene_id": 2,
+        "im_id": 871,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3076402246952057,
+        "pose_ms": 24.65871535241604,
+        "with_detection_record_ms": 101.77079541608691
+      },
+      {
+        "scene_id": 2,
+        "im_id": 877,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1764876544475555,
+        "pose_ms": 24.30478297173977,
+        "with_detection_record_ms": 116.06085603125393
+      },
+      {
+        "scene_id": 2,
+        "im_id": 883,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2622438371181488,
+        "pose_ms": 23.962803184986115,
+        "with_detection_record_ms": 106.55274917371571
+      },
+      {
+        "scene_id": 2,
+        "im_id": 886,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1830758303403854,
+        "pose_ms": 24.33377131819725,
+        "with_detection_record_ms": 103.46948530059308
+      },
+      {
+        "scene_id": 2,
+        "im_id": 894,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.293698325753212,
+        "pose_ms": 21.1316030472517,
+        "with_detection_record_ms": 103.81689807400107
+      },
+      {
+        "scene_id": 2,
+        "im_id": 902,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.230340451002121,
+        "pose_ms": 24.363866075873375,
+        "with_detection_record_ms": 100.01806810032576
+      },
+      {
+        "scene_id": 2,
+        "im_id": 903,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3331379741430283,
+        "pose_ms": 27.330413460731506,
+        "with_detection_record_ms": 103.63227047491819
+      },
+      {
+        "scene_id": 2,
+        "im_id": 904,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3029668480157852,
+        "pose_ms": 27.770385146141052,
+        "with_detection_record_ms": 103.1601291615516
+      },
+      {
+        "scene_id": 2,
+        "im_id": 907,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.435060054063797,
+        "pose_ms": 27.495477348566055,
+        "with_detection_record_ms": 111.58362939022481
+      },
+      {
+        "scene_id": 2,
+        "im_id": 909,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3473499566316605,
+        "pose_ms": 27.840878814458847,
+        "with_detection_record_ms": 117.87650885526091
+      },
+      {
+        "scene_id": 2,
+        "im_id": 918,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3962164521217346,
+        "pose_ms": 24.153154343366623,
+        "with_detection_record_ms": 100.83464626222849
+      },
+      {
+        "scene_id": 2,
+        "im_id": 925,
+        "repeat": 2,
+        "targets": 5,
+        "preprocess_ms": 1.2737065553665161,
+        "pose_ms": 17.86937564611435,
+        "with_detection_record_ms": 97.32328762765974
+      },
+      {
+        "scene_id": 2,
+        "im_id": 934,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.390267163515091,
+        "pose_ms": 20.96972055733204,
+        "with_detection_record_ms": 100.2482136245817
+      },
+      {
+        "scene_id": 2,
+        "im_id": 942,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2802742421627045,
+        "pose_ms": 21.18081785738468,
+        "with_detection_record_ms": 103.84426091331989
+      },
+      {
+        "scene_id": 2,
+        "im_id": 952,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3874545693397522,
+        "pose_ms": 20.849162712693214,
+        "with_detection_record_ms": 105.27403769083321
+      },
+      {
+        "scene_id": 2,
+        "im_id": 956,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2590400874614716,
+        "pose_ms": 21.19983173906803,
+        "with_detection_record_ms": 98.81317475810647
+      },
+      {
+        "scene_id": 2,
+        "im_id": 961,
+        "repeat": 2,
+        "targets": 5,
+        "preprocess_ms": 1.686040312051773,
+        "pose_ms": 18.47313530743122,
+        "with_detection_record_ms": 95.42141831479967
+      },
+      {
+        "scene_id": 2,
+        "im_id": 968,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.4168918132781982,
+        "pose_ms": 21.544188261032104,
+        "with_detection_record_ms": 105.39532429538667
+      },
+      {
+        "scene_id": 2,
+        "im_id": 969,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.7527416348457336,
+        "pose_ms": 21.534353494644165,
+        "with_detection_record_ms": 109.71284343395382
+      },
+      {
+        "scene_id": 2,
+        "im_id": 972,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3139639049768448,
+        "pose_ms": 21.231435239315033,
+        "with_detection_record_ms": 106.55132227111608
+      },
+      {
+        "scene_id": 2,
+        "im_id": 982,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3879146426916122,
+        "pose_ms": 21.264582872390747,
+        "with_detection_record_ms": 105.61957687605172
+      },
+      {
+        "scene_id": 2,
+        "im_id": 984,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3082828372716904,
+        "pose_ms": 21.18069864809513,
+        "with_detection_record_ms": 98.30601466819644
+      },
+      {
+        "scene_id": 2,
+        "im_id": 991,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3592857867479324,
+        "pose_ms": 20.763510838150978,
+        "with_detection_record_ms": 107.8536647837609
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1001,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3052336871623993,
+        "pose_ms": 21.143421530723572,
+        "with_detection_record_ms": 98.13839045818895
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1012,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2715384364128113,
+        "pose_ms": 27.25650742650032,
+        "with_detection_record_ms": 102.82109945546836
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1038,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.2209117412567139,
+        "pose_ms": 24.33430589735508,
+        "with_detection_record_ms": 100.23230186197907
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1050,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3350490480661392,
+        "pose_ms": 27.310235425829887,
+        "with_detection_record_ms": 108.42529649380594
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1057,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.171322539448738,
+        "pose_ms": 24.296782910823822,
+        "with_detection_record_ms": 99.74004386458546
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1061,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3267304748296738,
+        "pose_ms": 24.018477648496628,
+        "with_detection_record_ms": 107.85014368593693
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1069,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.1865980923175812,
+        "pose_ms": 24.358095601201057,
+        "with_detection_record_ms": 100.78531561885029
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1071,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.2599267065525055,
+        "pose_ms": 27.285052463412285,
+        "with_detection_record_ms": 108.31521346699446
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1087,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.159796491265297,
+        "pose_ms": 24.325473234057426,
+        "with_detection_record_ms": 117.13786120526493
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1098,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3369787484407425,
+        "pose_ms": 27.436397969722748,
+        "with_detection_record_ms": 104.47957890573889
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1099,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.252761110663414,
+        "pose_ms": 27.79506891965866,
+        "with_detection_record_ms": 104.7620918834582
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1103,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.4386102557182312,
+        "pose_ms": 27.573581784963608,
+        "with_detection_record_ms": 103.6096477182582
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1107,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.3096127659082413,
+        "pose_ms": 27.828199788928032,
+        "with_detection_record_ms": 103.8877998944372
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1117,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.418430358171463,
+        "pose_ms": 24.216342717409134,
+        "with_detection_record_ms": 116.02216772735119
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1123,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.220623031258583,
+        "pose_ms": 24.411901831626892,
+        "with_detection_record_ms": 101.75180691294372
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1131,
+        "repeat": 2,
+        "targets": 8,
+        "preprocess_ms": 1.4301557093858719,
+        "pose_ms": 27.515461668372154,
+        "with_detection_record_ms": 113.81154065020382
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1144,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.262238249182701,
+        "pose_ms": 24.456370621919632,
+        "with_detection_record_ms": 103.48295862786472
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1148,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.431601122021675,
+        "pose_ms": 24.193398654460907,
+        "with_detection_record_ms": 104.9140685936436
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1151,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.2430790811777115,
+        "pose_ms": 21.132368594408035,
+        "with_detection_record_ms": 99.00493652094156
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1157,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.3639852404594421,
+        "pose_ms": 24.097992107272148,
+        "with_detection_record_ms": 99.50182109605521
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1168,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.4142915606498718,
+        "pose_ms": 24.655848741531372,
+        "with_detection_record_ms": 101.84832965023816
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1169,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.676958054304123,
+        "pose_ms": 21.248843520879745,
+        "with_detection_record_ms": 97.38195349927992
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1176,
+        "repeat": 2,
+        "targets": 4,
+        "preprocess_ms": 1.2520737946033478,
+        "pose_ms": 14.563018456101418,
+        "with_detection_record_ms": 96.0684735327959
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1180,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.445358619093895,
+        "pose_ms": 24.640195071697235,
+        "with_detection_record_ms": 104.6760791214183
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1199,
+        "repeat": 2,
+        "targets": 6,
+        "preprocess_ms": 1.3373475521802902,
+        "pose_ms": 21.265489980578423,
+        "with_detection_record_ms": 115.32475997228175
+      },
+      {
+        "scene_id": 2,
+        "im_id": 1212,
+        "repeat": 2,
+        "targets": 7,
+        "preprocess_ms": 1.423245295882225,
+        "pose_ms": 24.2385845631361,
+        "with_detection_record_ms": 99.94276659563184
+      }
+    ]
+  }
+}
