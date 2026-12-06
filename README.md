@@ -106,7 +106,7 @@ For T-LESS, use **tless**, **data/tless**, the T-LESS bundle, and the correspond
 
 ## Training
 
-The [LM-O training configuration](configs/lmo_training.json) reproduces the recorded shared and per-object training settings from the experiment server. The [archived launch arguments and logged options](configs/lmo_training_archive.json) preserve the original records with machine-specific paths replaced by placeholders.
+The [training configuration](configs/training.json) defines the shared and per-object recipes for LM-O and T-LESS. The launcher applies the dataset-specific settings and selects the per-object fine-tuning settings when an object ID is provided. The [LM-O training archive](configs/lmo_training_archive.json) records the original launch arguments and logged options, with machine-specific paths replaced by placeholders.
 
 | Setting | LM-O shared training | LM-O per-object fine-tuning |
 | --- | ---: | ---: |

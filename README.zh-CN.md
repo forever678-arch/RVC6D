@@ -106,7 +106,7 @@ python tools/evaluate_bop_detections.py \
 
 ## 训练
 
-[LM-O 训练配置](configs/lmo_training.json) 按实验服务器上的共享版和逐物体版记录整理。[原始启动参数和日志配置](configs/lmo_training_archive.json) 保留了原始记录，服务器专用路径使用占位符。
+[训练配置](configs/training.json) 包含 LM-O 和 T-LESS 的共享版与逐物体版设置。启动脚本按数据集应用对应配置，指定物体 ID 时再应用逐物体微调设置。[LM-O 训练归档](configs/lmo_training_archive.json) 保存原始启动参数和日志配置，服务器专用路径以占位符表示。
 
 | 配置 | LM-O 共享训练 | LM-O 逐物体微调 |
 | --- | ---: | ---: |

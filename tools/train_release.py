@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / 'configs' / 'lmo_training.json'
+CONFIG = ROOT / 'configs' / 'training.json'
 
 
 def build_command(args):
@@ -55,7 +55,7 @@ def main():
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--object-id', type=int, help='omit for shared training')
     parser.add_argument('--warm-start', type=Path, help='inference export from shared training')
-    parser.add_argument('--workers', type=int, help='override the archived 48 loader workers')
+    parser.add_argument('--workers', type=int, help='override the configured number of loader workers')
     parser.add_argument('--dry-run', action='store_true', help='print the expanded command and environment')
     args = parser.parse_args()
     if args.workers is not None and args.workers < 0:

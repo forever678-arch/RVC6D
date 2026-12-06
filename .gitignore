@@ -2,7 +2,8 @@
 data/
 *.json
 !datasets/tless/tless_gp.json
-!configs/lmo_training*.json
+!configs/training.json
+!configs/lmo_training_archive.json
 !benchmarks/rtx5090/*.json
 # run artifacts
 evaluation/
