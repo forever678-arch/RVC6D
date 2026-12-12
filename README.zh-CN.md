@@ -91,7 +91,7 @@ JSON 报告记录各图的阶段耗时和汇总统计。**loaded_rgbd_to_pose_s*
 
 ## 逐物体模型（RVC6D-MM）
 
-下载 [LM-O 逐物体权重包](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_lmo_mm.tar.gz)（8 份权重）或 [T-LESS 逐物体权重包](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_tless_mm.tar.gz)（30 份权重），并解压到 **checkpoints/**。每份 **XX.pt** 按两位 BOP 物体 ID 命名。压缩包还包含逐物体评测使用的 CAD 采样点表和权重校验值。
+下载 [LM-O 逐物体权重包](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.1/rvc6d_lmo_mm.tar.gz)（8 份权重）或 [T-LESS 逐物体权重包](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.1/rvc6d_tless_mm.tar.gz)（30 份权重），并解压到 **checkpoints/**。每份 **XX.pt** 按两位 BOP 物体 ID 命名。压缩包还包含逐物体评测使用的 CAD 采样点表和权重校验值。
 
 ```bash
 tar -xzf rvc6d_lmo_mm.tar.gz -C checkpoints

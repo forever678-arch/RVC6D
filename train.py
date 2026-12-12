@@ -256,6 +256,8 @@ parser.add_argument('--pin_memory', type=str2bool, default=False,
                     help='use page-locked loader buffers; disabled because transfers are synchronous')
 parser.add_argument('--memory_sample_interval', type=int, default=500,
                     help='training batches between process-tree RSS samples')
+parser.add_argument('--train_log_every', type=int, default=10,
+                    help='log training metrics every N batches')
 parser.add_argument('--learning_rate', type=float, default=3e-4,
                     help='uniform RVC6D scratch learning rate')
 parser.add_argument('--min_lr_ratio', type=float, default=0.01,
@@ -404,6 +406,8 @@ if opt.prefetch_factor < 1:
     parser.error('--prefetch_factor must be positive')
 if opt.memory_sample_interval < 1:
     parser.error('--memory_sample_interval must be positive')
+if opt.train_log_every < 1:
+    parser.error('--train_log_every must be positive')
 if opt.warmup_epoch_fraction is not None and not 0 < opt.warmup_epoch_fraction <= 1:
     parser.error('--warmup_epoch_fraction must be in (0, 1]')
 if opt.learning_rate <= 0.0:

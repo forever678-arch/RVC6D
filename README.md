@@ -91,7 +91,7 @@ The JSON report stores per-image stages and summary statistics. **loaded_rgbd_to
 
 ## Per-object models (RVC6D-MM)
 
-Download the [LM-O specialist bundle](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_lmo_mm.tar.gz) (8 weights) or the [T-LESS specialist bundle](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.0/rvc6d_tless_mm.tar.gz) (30 weights) and extract the bundle to **checkpoints/**. Each **XX.pt** is indexed by its two-digit BOP object ID. The archives include the CAD sample table used by the specialist evaluator and checksums for the weight files.
+Download the [LM-O specialist bundle](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.1/rvc6d_lmo_mm.tar.gz) (8 weights) or the [T-LESS specialist bundle](https://github.com/forever678-arch/RVC6D/releases/download/v1.2.1/rvc6d_tless_mm.tar.gz) (30 weights) and extract the bundle to **checkpoints/**. Each **XX.pt** is indexed by its two-digit BOP object ID. The archives include the CAD sample table used by the specialist evaluator and checksums for the weight files.
 
 ```bash
 tar -xzf rvc6d_lmo_mm.tar.gz -C checkpoints
